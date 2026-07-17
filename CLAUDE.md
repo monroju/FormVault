@@ -93,6 +93,32 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 - **Phase 1 — done.** `src/content-scripts/` HTML field scanner (MutationObserver, SPA-safe), `src/matcher/` heuristic inference, vault CRUD popup, per-field and Fill-All flow with review step.
 - **Phase 2 — not started.** PDF/pdf.js AcroForm detection. `src/matcher/infer.ts` is deliberately DOM-agnostic (`FieldMeta` in, `Match` out) so the PDF path reuses it verbatim.
 
+### Open decision: the badge conflicts with the privacy model
+
+Core Features #3 wants a badge count when fillable fields are detected. That requires a standing content script on every page — i.e. `<all_urls>` host permissions, the install-time "read and change all your data on all websites" warning, and the loss of the trust story that Distribution Notes calls the core growth hook.
+
+The scanner is currently injected per-click under `activeTab`, so **the badge only appears after the click it exists to invite**. The code in `background/index.ts` works; it just can't fire at a useful time. It is not dead code, but it is not the feature either.
+
+Three ways out, undecided as of 2026-07-17:
+1. Drop the badge. The toolbar icon is the entry point.
+2. Declare a standing content script. Badge works; permission story gets much worse.
+3. **(recommended)** Optional per-site permissions: default to `activeTab`, plus an "always check this site" control calling `chrome.permissions.request` for that origin. Users opt into the badge one domain at a time and the install prompt stays clean.
+
+Don't build the badge out further until this is settled.
+
+### Known gaps (deliberate, not oversights)
+
+- **No reset path.** `destroyVault()` in `vault/storage.ts` is written and never called, so a forgotten passphrase leaves an unopenable vault with no escape but uninstalling — while Setup makes users tick a box promising they understand that. Needs a "Start over (erases everything)" control on the Unlock screen.
+- **No icons in the manifest.** Chrome shows a default puzzle piece and the Web Store will reject a submission.
+- **No import/export**, though it's MVP (#5). With no recovery path by design, a manual encrypted backup is the only thing between a forgotten passphrase and real data loss. Higher priority than its "convenience" framing suggests.
+- **No profile switcher**, though it's MVP (#2). Schema and `activeProfile()` support profiles; the UI exposes exactly one.
+- **Auto-lock is absolute, not idle.** 15 minutes from unlock, so a long form can lock mid-fill. `vault/session.ts`. The UI states this honestly; changing it to refresh-on-use is a judgement call, not a bug fix.
+- **Nothing has been verified in a real browser.** The suite is unit + jsdom only. Load `extension/dist` unpacked against `fixtures/sample-form.html` before trusting any of it.
+
+### Suggested next feature, not in the original spec
+
+**Capture from a page.** The vault only fills; every value has to be hand-typed into the popup first, which is the same chore the product exists to remove, just relocated. The inverse flow — "you typed these into this form, save them?" — reuses the scanner and matcher wholesale and is what makes the tool compound instead of needing configuration.
+
 ### Conventions
 - Never `import` anything that opens a socket. The no-network claim is enforced by the CSP in `manifest.config.ts` (no `connect-src`) — keep it that way.
 - The derived key lives only in `chrome.storage.session` (memory-backed, TRUSTED_CONTEXTS only, never readable by content scripts). Never write a key or plaintext to `chrome.storage.local`.
