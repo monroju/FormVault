@@ -37,13 +37,21 @@ export default defineManifest({
   // extension resource that is declared web-accessible. This grants no access to
   // the page — it just makes our own code fetchable from a page context.
   //
-  // use_dynamic_url gives the resource a rotating URL, so a site can't probe a
-  // fixed extension URL to fingerprint FormVault users.
+  // use_dynamic_url MUST stay false. When true, Chrome serves the resource only
+  // at a rotating dynamic URL, but chrome.runtime.getURL() still returns the
+  // STATIC url — so loader.js's `import(getURL('scanner.js'))` loads the blocked
+  // static url, the import rejects, the scanner never registers, and the popup
+  // shows "can't read this page". This passes every jsdom test and fails in every
+  // real browser. See https://issues.chromium.org/issues/40245983. The cost of
+  // false: a site can probe the fixed chrome-extension://<id>/scanner.js URL to
+  // detect FormVault. That fingerprinting surface is acceptable; a broken core
+  // feature is not. If a dynamic URL is ever wanted back, loader.js must obtain
+  // the *dynamic* url (not via getURL) first.
   web_accessible_resources: [
     {
       resources: ['scanner.js', 'assets/*.js'],
       matches: ['<all_urls>'],
-      use_dynamic_url: true,
+      use_dynamic_url: false,
     },
   ],
 })
