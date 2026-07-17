@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FormVault fixture — naming conventions</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+      fieldset { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 20px; padding: 14px; }
+      legend { font-weight: 600; padding: 0 6px; }
+      label { display: block; margin-bottom: 10px; }
+      input, select { width: 100%; padding: 7px; margin-top: 3px; box-sizing: border-box; }
+      .note { color: #666; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>FormVault fixture form</h1>
+    <p class="note">
+      Every field here is named the way some real form in the wild names it. Open the extension on this page
+      and every group below should light up. Nothing on this page submits anywhere.
+    </p>
+
+    <form onsubmit="event.preventDefault(); document.getElementById('out').textContent = 'Submit blocked — this is a fixture.';">
+      <fieldset>
+        <legend>Well-behaved (autocomplete attributes)</legend>
+        <label>First name <input autocomplete="given-name" name="a1" /></label>
+        <label>Last name <input autocomplete="family-name" name="a2" /></label>
+        <label>Email <input type="email" autocomplete="email" name="a3" /></label>
+        <label>Phone <input type="tel" autocomplete="tel" name="a4" /></label>
+        <label>Address <input autocomplete="address-line1" name="a5" /></label>
+        <label>City <input autocomplete="address-level2" name="a6" /></label>
+        <label>Postal code <input autocomplete="postal-code" name="a7" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Legacy naming, no autocomplete</legend>
+        <label>First name <input name="fname" /></label>
+        <label>Last name <input name="lname" /></label>
+        <label>E-mail <input name="emailAddress" /></label>
+        <label>Phone <input name="phone_number" /></label>
+        <label>Street <input name="street_address" /></label>
+        <label>Apt/Unit <input name="address2" /></label>
+        <label>Town <input name="town" /></label>
+        <label>Zip <input name="zip" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hostile naming — label is the only signal</legend>
+        <!-- ASP.NET WebForms-style generated names, which carry no meaning at all. -->
+        <label>First Name * <input name="ctl00$ContentPlaceHolder1$txtBox1" id="ctl00_txt1" /></label>
+        <label>Postal code: <input name="ctl00$ContentPlaceHolder1$txtBox2" id="ctl00_txt2" /></label>
+        <label>Email: <input name="ctl00$ContentPlaceHolder1$txtBox3" id="ctl00_txt3" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Non-English labels</legend>
+        <label>Nombre <input name="f1" /></label>
+        <label>Apellidos <input name="f2" /></label>
+        <label>Ciudad <input name="f3" /></label>
+        <label>Código postal <input name="f4" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Custom field (add "NIE Number" to your vault to match this)</legend>
+        <label>NIE Number <input name="nie_number" /></label>
+        <label>Number of dependents <input name="dependents" /></label>
+        <p class="note">The dependents field must stay empty — it only looks a little like the custom one.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Must never be touched</legend>
+        <label>Password <input type="password" name="email" /></label>
+        <p class="note">
+          Named "email" on purpose. FormVault is not a password manager and must skip this regardless.
+        </p>
+        <label>Disabled <input name="first_name" disabled /></label>
+        <label>Read-only <input name="city" readonly /></label>
+        <input type="hidden" name="last_name" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Select and date</legend>
+        <label>
+          Country
+          <select name="country">
+            <option value="">Choose…</option>
+            <option value="ES">Spain</option>
+            <option value="US">United States</option>
+            <option value="IE">Ireland</option>
+          </select>
+        </label>
+        <label>Date of birth <input type="date" name="dob" /></label>
+      </fieldset>
+
+      <button type="submit">Submit (blocked)</button>
+      <p id="out" class="note"></p>
+    </form>
+  </body>
+</html>
