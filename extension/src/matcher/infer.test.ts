@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { infer, isFillable, type FieldMeta } from './infer'
-import { suggestFills } from './match'
+import { suggestCaptures, suggestFills } from './match'
 import type { Entry } from '../vault/schema'
 
 /**
@@ -170,5 +170,61 @@ describe('suggestFills', () => {
       entries,
     )
     expect(suggestions.map((s) => s.field.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('suggestCaptures', () => {
+  const entries: Entry[] = [
+    { id: '1', key: 'email', category: 'contact', label: 'Email', value: 'me@example.com' },
+    { id: '3', key: 'custom', category: 'custom', label: 'NIE Number', value: 'X1234567L' },
+  ]
+
+  it('proposes a new capture for a recognized field with a value', () => {
+    const caps = suggestCaptures([field({ id: 'a', autocomplete: 'given-name', currentValue: 'Alex' })], entries)
+    expect(caps).toHaveLength(1)
+    expect(caps[0]).toMatchObject({ key: 'givenName', value: 'Alex', kind: 'new' })
+    expect(caps[0]?.existingEntryId).toBeUndefined()
+  })
+
+  it('ignores fields with no value typed in', () => {
+    expect(suggestCaptures([field({ id: 'a', autocomplete: 'given-name' })], entries)).toHaveLength(0)
+    expect(suggestCaptures([field({ id: 'a', autocomplete: 'given-name', currentValue: '   ' })], entries)).toHaveLength(0)
+  })
+
+  it('proposes an update when the saved value differs', () => {
+    const caps = suggestCaptures([field({ id: 'a', autocomplete: 'email', currentValue: 'new@example.com' })], entries)
+    expect(caps[0]).toMatchObject({ key: 'email', kind: 'update', existingValue: 'me@example.com', existingEntryId: '1' })
+  })
+
+  it('says nothing when the page value already matches the vault', () => {
+    expect(suggestCaptures([field({ id: 'a', autocomplete: 'email', currentValue: 'me@example.com' })], entries)).toHaveLength(0)
+  })
+
+  it('updates an existing custom entry matched by its label', () => {
+    const caps = suggestCaptures([field({ id: 'a', label: 'NIE Number', currentValue: 'Y9999999Z' })], entries)
+    expect(caps[0]).toMatchObject({ key: 'custom', label: 'NIE Number', kind: 'update', existingEntryId: '3' })
+  })
+
+  it('does not invent a brand-new custom field from an unrecognized input', () => {
+    // A search box or one-off field must not become a vault entry.
+    expect(suggestCaptures([field({ id: 'a', name: 'q', currentValue: 'pizza near me' })], entries)).toHaveLength(0)
+  })
+
+  it('never captures a value into a password field', () => {
+    expect(
+      suggestCaptures([field({ id: 'a', inputType: 'password', name: 'email', currentValue: 'hunter2' })], entries),
+    ).toHaveLength(0)
+  })
+
+  it('keeps only the most confident field when two map to the same key', () => {
+    const caps = suggestCaptures(
+      [
+        field({ id: 'a', placeholder: 'First name', currentValue: 'Alex' }),
+        field({ id: 'b', autocomplete: 'given-name', currentValue: 'Alexander' }),
+      ],
+      entries,
+    )
+    expect(caps).toHaveLength(1)
+    expect(caps[0]).toMatchObject({ fieldId: 'b', value: 'Alexander' })
   })
 })

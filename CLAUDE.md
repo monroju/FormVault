@@ -92,6 +92,7 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 - **Phase 0 — done.** Vite + `@crxjs/vite-plugin` MV3 scaffold, Preact popup, `src/vault/` encryption layer (PBKDF2-SHA256 → AES-GCM-256), vitest round-trip tests.
 - **Phase 1 — done.** `src/content-scripts/` HTML field scanner (MutationObserver, SPA-safe), `src/matcher/` heuristic inference, vault CRUD popup, per-field and Fill-All flow with review step.
 - **Phase 2 — not started.** PDF/pdf.js AcroForm detection. `src/matcher/infer.ts` is deliberately DOM-agnostic (`FieldMeta` in, `Match` out) so the PDF path reuses it verbatim.
+- **Capture-from-page — done (2026-07-17).** "Save from page" tab; the vault now seeds itself from filled forms. See its section below.
 
 ### Settled decision: the badge is opt-in per site
 
@@ -112,9 +113,17 @@ This preserves the invariant in Conventions below: no `host_permissions` in the 
 - **Auto-lock is absolute, not idle.** 15 minutes from unlock, so a long form can lock mid-fill. `vault/session.ts`. The UI states this honestly; changing it to refresh-on-use is a judgement call, not a bug fix.
 - ~~**Nothing has been verified in a real browser.**~~ **Browser-verified 2026-07-17** against `fixtures/sample-form.html` in Chrome. Scan/match/fill work end to end across all five naming conventions; the password-named-"email" trap, disabled, readonly, hidden, and the `dependents` lookalike are all correctly skipped; vault persistence + unlock round-trip confirmed. This run caught and fixed a real bug (see below). Event dispatch on fill is covered by `scanner.test.ts` and behaves identically in jsdom, so it needs no separate browser check; `checkVisibility` was the true jsdom gap and it now passes in a real engine.
 
-### Suggested next feature, not in the original spec
+### Capture from a page — DONE (2026-07-17, browser-verified)
 
-**Capture from a page.** The vault only fills; every value has to be hand-typed into the popup first, which is the same chore the product exists to remove, just relocated. The inverse flow — "you typed these into this form, save them?" — reuses the scanner and matcher wholesale and is what makes the tool compound instead of needing configuration.
+The inverse of Fill: read the values already typed into a form and offer to remember them, so the vault seeds itself instead of every value being hand-entered first. Shipped as a third popup tab, **"Save from page"** (`popup/views/CapturePanel.tsx`), backed by `suggestCaptures()` in `matcher/match.ts`. It reuses `scanActiveTab` and the scanner's existing `currentValue`, so **no content-script change was needed**.
+
+Design decisions worth keeping:
+- Only captures fields it can *name*: a known taxonomy key, or an existing custom entry's label. It deliberately does **not** invent brand-new custom fields from unrecognized inputs — that would sweep up search boxes and one-off values into a personal-data store. Seeding new custom fields stays a manual "My vault" action.
+- `isFillable` guard at the top of `suggestCaptures` (defence in depth): a password field labelled like a custom entry must never have its value stored, even though the scanner already drops password fields upstream.
+- Same sacred review step as Fill. Writing lands in the vault (via App's single `commit` path), overwrites are shown as `replaces "<old>"`, nothing is silent.
+- Suggestions dedupe by target key, keeping the highest-confidence field when two map to the same key.
+
+Verified in Chrome end to end: new captures (phone/city/postal not previously in the vault) persisted and then filled back; an Update overwrote an existing email; an unchanged value was correctly skipped. Native `<select>` autofill was also confirmed live (saved "Spain" → selected the `ES` option by visible text; `scanner.ts` `matchOption`). Custom JS dropdowns (React-Select / ARIA combobox / div-based) are still unsupported — the scanner only sees `input, select, textarea`.
 
 ### Conventions
 - Never `import` anything that opens a socket. The no-network claim is enforced by the CSP in `manifest.config.ts` (no `connect-src`) — keep it that way.

@@ -110,9 +110,11 @@ header {
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  padding: 9px 0;
+  padding: 9px 2px;
   color: var(--muted);
   font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .tabs button.on {
