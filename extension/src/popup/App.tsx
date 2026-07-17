@@ -5,10 +5,11 @@ import type { VaultData } from '../vault/schema'
 import { Setup } from './views/Setup'
 import { Unlock } from './views/Unlock'
 import { FillPanel } from './views/FillPanel'
+import { CapturePanel } from './views/CapturePanel'
 import { VaultEditor } from './views/VaultEditor'
 
 type Screen = 'loading' | 'setup' | 'locked' | 'unlocked'
-type Tab = 'fill' | 'vault'
+type Tab = 'fill' | 'capture' | 'vault'
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('loading')
@@ -81,12 +82,21 @@ export function App() {
         <button role="tab" aria-selected={tab === 'fill'} class={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>
           Fill this page
         </button>
+        <button role="tab" aria-selected={tab === 'capture'} class={tab === 'capture' ? 'on' : ''} onClick={() => setTab('capture')}>
+          Save from page
+        </button>
         <button role="tab" aria-selected={tab === 'vault'} class={tab === 'vault' ? 'on' : ''} onClick={() => setTab('vault')}>
           My vault
         </button>
       </nav>
 
-      {tab === 'fill' ? <FillPanel vault={vault} /> : <VaultEditor vault={vault} onChange={commit} />}
+      {tab === 'fill' ? (
+        <FillPanel vault={vault} />
+      ) : tab === 'capture' ? (
+        <CapturePanel vault={vault} onSave={commit} />
+      ) : (
+        <VaultEditor vault={vault} onChange={commit} />
+      )}
     </div>
   )
 }
