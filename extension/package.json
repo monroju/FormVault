@@ -13,6 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "pdf-lib": "^1.17.1",
     "preact": "^10.29.7"
   },
   "devDependencies": {

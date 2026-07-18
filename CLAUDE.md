@@ -91,7 +91,7 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 
 - **Phase 0 — done.** Vite + `@crxjs/vite-plugin` MV3 scaffold, Preact popup, `src/vault/` encryption layer (PBKDF2-SHA256 → AES-GCM-256), vitest round-trip tests.
 - **Phase 1 — done.** `src/content-scripts/` HTML field scanner (MutationObserver, SPA-safe), `src/matcher/` heuristic inference, vault CRUD popup, per-field and Fill-All flow with review step.
-- **Phase 2 — not started.** PDF/pdf.js AcroForm detection. `src/matcher/infer.ts` is deliberately DOM-agnostic (`FieldMeta` in, `Match` out) so the PDF path reuses it verbatim.
+- **Phase 2 — done 2026-07-18, browser-verified.** PDF AcroForm detection + fill + download. `src/pdf/` (`parse.ts`, `fill.ts`, `errors.ts`) with **pdf-lib**, and a "PDF file" source toggle in the Fill tab (`PdfPanel.tsx`). `src/matcher/infer.ts` reused verbatim — the PDF path just builds `FieldMeta` out of AcroForm field names + tooltips. See "Phase 2 shape" below.
 - **Capture-from-page — done (2026-07-17).** "Save from page" tab; the vault now seeds itself from filled forms. See its section below.
 - **Import/Export, reset path, icons, opt-in badge — done (2026-07-18), build+typecheck+105 tests green, browser-verified 2026-07-18 (Chrome, Default profile).** See "2026-07-18 wave" below. The browser pass caught and fixed a real popup-teardown bug in the badge flow.
 
@@ -114,6 +114,15 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 The badge opt-in was originally written so the popup's `trustSite()` did `await chrome.permissions.request(...)` and then registered the content script + wrote storage. **In a real browser the permission prompt closes the popup, tearing down its JS context before the code after the await runs** — so the grant landed but nothing was registered or recorded, and the badge silently never worked. All 105 jsdom tests passed; only the in-browser drive caught it (exactly like the `use_dynamic_url` trap before it).
 
 Fix: the popup only *asks*; the **background service worker owns the outcome**. `sites.ts reconcileSites()` is permission-authoritative — it reads `chrome.permissions.getAll()`, registers a standing script for every held http(s) origin, tears down any of ours whose grant is gone, and caches the list. `background/index.ts` calls it on `onInstalled`/`onStartup`/`permissions.onAdded`/`permissions.onRemoved`. Because it keys off the permissions actually held (not a storage flag the dead popup was supposed to set), it self-heals a grant whose popup died. Never move the register/record step back into the popup's request continuation.
+
+### Phase 2 shape — PDF is "open a file", not "fill the viewer"
+
+Chrome's built-in PDF viewer is a closed plugin a content script can't reach, and reaching it would need the broad host permissions the trust story forbids. So the PDF path is: the user hands us a file, we fill it locally with **pdf-lib**, and they download the filled copy. No new permissions, nothing leaves the device.
+
+- **pdf-lib, not pdf.js.** pdf.js renders; pdf-lib reads AND writes AcroForm fields and saves. There is no visual preview in this slice — a rendered overlay would be a 2.1 polish (pdf.js on top).
+- `src/pdf/parse.ts` maps each AcroForm field to a `FieldMeta` (name = field name, label = the `TU` tooltip, inputType = text/select/checkbox) so the whole matcher applies unchanged. Government forms with cryptic names (`f1_01[0]`) match poorly unless they carry tooltips — acceptable, documented in the UI copy.
+- `src/pdf/fill.ts` writes text + dropdown values, regenerates appearances (Helvetica, no fontkit needed), and returns bytes. A dropdown value matching no option is reported failed, not force-set — wrong-country is worse than blank.
+- **pdf-lib (~190 KB gzip) is lazy-loaded.** `PdfPanel` static-imports only the tiny `src/pdf/errors.ts`; `parse.ts`/`fill.ts` come in via `import()` when a PDF is actually opened, so normal popup startup stays ~15 KB gzip. Error classes live in their own pdf-lib-free module precisely so the `instanceof` checks don't drag the library into the startup chunk. Verified in-browser that the dynamic chunk loads under the `script-src 'self'` CSP. Regenerate the test fixture with `node scripts/make-sample-pdf.mjs`.
 
 ### Settled decision: the badge is opt-in per site
 
