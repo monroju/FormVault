@@ -101,6 +101,23 @@ header {
   color: var(--accent);
 }
 
+.profilebar {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.profilebar.row {
+  align-items: center;
+}
+.profilebar select {
+  flex: 1;
+  min-width: 0;
+}
+.profilebar .row {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--line);

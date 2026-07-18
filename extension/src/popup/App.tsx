@@ -8,6 +8,7 @@ import { FillPanel } from './views/FillPanel'
 import { CapturePanel } from './views/CapturePanel'
 import { VaultEditor } from './views/VaultEditor'
 import { Settings } from './views/Settings'
+import { ProfileBar } from './views/ProfileBar'
 
 type Screen = 'loading' | 'setup' | 'locked' | 'unlocked'
 type Tab = 'fill' | 'capture' | 'vault' | 'settings'
@@ -87,6 +88,8 @@ export function App() {
           Lock
         </button>
       </header>
+
+      <ProfileBar vault={vault} onChange={commit} />
 
       <nav class="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'fill'} class={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>
