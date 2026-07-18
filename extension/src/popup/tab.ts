@@ -24,6 +24,16 @@ async function activeTabId(): Promise<number> {
   return tab.id
 }
 
+/**
+ * The active tab's URL, for deciding whether the current site can be badged.
+ * Available under activeTab once the popup is open; undefined on tabs we can't
+ * see (e.g. no tab focused). Reads only the address, never the page.
+ */
+export async function activeTabUrl(): Promise<string | undefined> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  return tab?.url
+}
+
 export async function scanActiveTab(): Promise<FieldMeta[]> {
   const tabId = await activeTabId()
   try {

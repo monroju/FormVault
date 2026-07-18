@@ -2,15 +2,29 @@ import { useState } from 'preact/hooks'
 import { createVault } from '../../vault/storage'
 import { setSessionKey } from '../../vault/session'
 import type { VaultData } from '../../vault/schema'
+import { RestorePanel } from './RestorePanel'
 
 const MIN_LENGTH = 10
 
 export function Setup({ onReady }: { onReady: (key: CryptoKey, vault: VaultData) => void }) {
+  const [restoring, setRestoring] = useState(false)
   const [passphrase, setPassphrase] = useState('')
   const [confirm, setConfirm] = useState('')
   const [understood, setUnderstood] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  if (restoring) {
+    return (
+      <div class="pad stack">
+        <h1>Restore a backup</h1>
+        <p class="muted small">
+          Moving from another device? Import your encrypted backup and open it with its passphrase.
+        </p>
+        <RestorePanel onDone={onReady} onCancel={() => setRestoring(false)} />
+      </div>
+    )
+  }
 
   const tooShort = passphrase.length > 0 && passphrase.length < MIN_LENGTH
   const mismatch = confirm.length > 0 && passphrase !== confirm
@@ -77,6 +91,10 @@ export function Setup({ onReady }: { onReady: (key: CryptoKey, vault: VaultData)
 
       <button type="submit" class="primary" disabled={!ready}>
         {busy ? 'Creating vault…' : 'Create vault'}
+      </button>
+
+      <button type="button" class="link" onClick={() => setRestoring(true)}>
+        Already have a backup? Restore it instead
       </button>
     </form>
   )

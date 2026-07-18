@@ -93,6 +93,27 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 - **Phase 1 — done.** `src/content-scripts/` HTML field scanner (MutationObserver, SPA-safe), `src/matcher/` heuristic inference, vault CRUD popup, per-field and Fill-All flow with review step.
 - **Phase 2 — not started.** PDF/pdf.js AcroForm detection. `src/matcher/infer.ts` is deliberately DOM-agnostic (`FieldMeta` in, `Match` out) so the PDF path reuses it verbatim.
 - **Capture-from-page — done (2026-07-17).** "Save from page" tab; the vault now seeds itself from filled forms. See its section below.
+- **Import/Export, reset path, icons, opt-in badge — done (2026-07-18), build+typecheck+105 tests green, browser-verified 2026-07-18 (Chrome, Default profile).** See "2026-07-18 wave" below. The browser pass caught and fixed a real popup-teardown bug in the badge flow.
+
+### 2026-07-18 wave — the four remaining gaps
+
+1. **Import/Export (MVP #5).** `vault/transfer.ts` wraps the on-disk `VaultFile` (already-encrypted ciphertext, no plaintext) in a versioned header; `parseBackup` is strict so a malformed file can't clobber a good vault. `storage.ts` gains `exportBackup`/`importBackup`. **Import verifies the passphrase against the backup's own KDF+envelope BEFORE writing** — a wrong passphrase throws `WrongPassphraseError` and leaves the current vault untouched, so restoring can never strand you with an unopenable vault. On success it drops straight into the unlocked vault. UI: a new **Settings** tab (Export + Restore), plus a "Restore from a backup" path on both Setup (fresh machine) and Unlock. Round-trip + strict-parse tests in `transfer.test.ts` (7 tests).
+2. **Reset path.** `destroyVault()` is now wired to a two-step "Forgot your passphrase? → Erase everything" confirm on the Unlock screen (`Unlock.tsx` `ResetConfirm`). App routes back to Setup via `onReset`.
+3. **Icons.** `public/icons/icon-{16,32,48,128}.png` (green form-card mark, generated with PIL), wired into `manifest.icons` + `action.default_icon`.
+4. **Opt-in per-site badge.** Implemented exactly as the settled decision below. `src/sites.ts` owns it: `optional_host_permissions: ['*://*/*']` in the manifest (**NOT** host_permissions — still absent, invariant intact), `chrome.permissions.request` for a single origin from a popup click, then `registerContentScripts({js:['loader.js']})` for that origin only. Background `reconcileSites()` on startup keeps the registration set == (trusted ∩ permissions held); `permissions.onRemoved` tears down a script when the grant is revoked from chrome://settings. UI: a discovery toggle under the fill list (`SiteBadgeToggle.tsx`) + a managed list in Settings.
+
+**Browser-verified 2026-07-18** (Chrome, unpacked from `dist`, Default profile, driven with the terminator UIA automation MCP which *can* click native dialogs):
+- Loads with no errors; the icon renders on the card.
+- Setup → create vault → add an Email entry → **Export** downloads `formvault-backup-YYYY-MM-DD.json` (693 B). The file is the format below with a real AES-GCM envelope and **zero plaintext** (grepped for the email/labels/keys — none present); it decrypts back to the exact vault with the passphrase and rejects a wrong one.
+- **Reset**: Unlock → "Forgot your passphrase?" → "Erase everything" → returns to first-run Setup (storage cleared).
+- **Restore** from Setup: file picker → passphrase → lands unlocked with the Email entry intact (full export→erase→restore round-trip).
+- **Badge**: on a real `http://localhost` form page, the popup toggle "Always check localhost" fires `permissions.request` → the native "FormVault has requested… Read and change your data on localhost" prompt → Allow. A plain page reload (popup never opened) then shows the badge count, Settings lists the site, Remove tears it all back down and the badge stops appearing on reload.
+
+### ⚠️ Trap found in that browser pass: `permissions.request` destroys the popup
+
+The badge opt-in was originally written so the popup's `trustSite()` did `await chrome.permissions.request(...)` and then registered the content script + wrote storage. **In a real browser the permission prompt closes the popup, tearing down its JS context before the code after the await runs** — so the grant landed but nothing was registered or recorded, and the badge silently never worked. All 105 jsdom tests passed; only the in-browser drive caught it (exactly like the `use_dynamic_url` trap before it).
+
+Fix: the popup only *asks*; the **background service worker owns the outcome**. `sites.ts reconcileSites()` is permission-authoritative — it reads `chrome.permissions.getAll()`, registers a standing script for every held http(s) origin, tears down any of ours whose grant is gone, and caches the list. `background/index.ts` calls it on `onInstalled`/`onStartup`/`permissions.onAdded`/`permissions.onRemoved`. Because it keys off the permissions actually held (not a storage flag the dead popup was supposed to set), it self-heals a grant whose popup died. Never move the register/record step back into the popup's request continuation.
 
 ### Settled decision: the badge is opt-in per site
 
@@ -106,10 +127,10 @@ This preserves the invariant in Conventions below: no `host_permissions` in the 
 
 ### Known gaps (deliberate, not oversights)
 
-- **No reset path.** `destroyVault()` in `vault/storage.ts` is written and never called, so a forgotten passphrase leaves an unopenable vault with no escape but uninstalling — while Setup makes users tick a box promising they understand that. Needs a "Start over (erases everything)" control on the Unlock screen.
-- **No icons in the manifest.** Chrome shows a default puzzle piece and the Web Store will reject a submission.
-- **No import/export**, though it's MVP (#5). With no recovery path by design, a manual encrypted backup is the only thing between a forgotten passphrase and real data loss. Higher priority than its "convenience" framing suggests.
-- **No profile switcher**, though it's MVP (#2). Schema and `activeProfile()` support profiles; the UI exposes exactly one.
+- ~~**No reset path.**~~ **Done 2026-07-18** — two-step erase on the Unlock screen (`Unlock.tsx`).
+- ~~**No icons in the manifest.**~~ **Done 2026-07-18** — `public/icons/*`, all four sizes.
+- ~~**No import/export**~~ **Done 2026-07-18** — see the "2026-07-18 wave" section above.
+- **No profile switcher**, though it's MVP (#2). Schema and `activeProfile()` support profiles; the UI exposes exactly one. **Now the largest remaining MVP gap.**
 - **Auto-lock is absolute, not idle.** 15 minutes from unlock, so a long form can lock mid-fill. `vault/session.ts`. The UI states this honestly; changing it to refresh-on-use is a judgement call, not a bug fix.
 - ~~**Nothing has been verified in a real browser.**~~ **Browser-verified 2026-07-17** against `fixtures/sample-form.html` in Chrome. Scan/match/fill work end to end across all five naming conventions; the password-named-"email" trap, disabled, readonly, hidden, and the `dependents` lookalike are all correctly skipped; vault persistence + unlock round-trip confirmed. This run caught and fixed a real bug (see below). Event dispatch on fill is covered by `scanner.test.ts` and behaves identically in jsdom, so it needs no separate browser check; `checkVisibility` was the true jsdom gap and it now passes in a real engine.
 

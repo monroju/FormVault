@@ -19,9 +19,27 @@ export default defineManifest({
   description: pkg.description,
   minimum_chrome_version: '116',
   permissions: ['storage', 'activeTab', 'scripting', 'alarms'],
+  // NOT host_permissions. These are OPTIONAL — nothing is granted at install, the
+  // install prompt stays clean, and the pattern only widens when the user opts a
+  // specific site into the badge (chrome.permissions.request narrows the actual
+  // grant to that one origin). See sites.ts and CLAUDE.md. Never promote any of
+  // this to a static host_permissions entry.
+  optional_host_permissions: ['*://*/*'],
+  icons: {
+    16: 'icons/icon-16.png',
+    32: 'icons/icon-32.png',
+    48: 'icons/icon-48.png',
+    128: 'icons/icon-128.png',
+  },
   action: {
     default_popup: 'src/popup/index.html',
     default_title: 'FormVault',
+    default_icon: {
+      16: 'icons/icon-16.png',
+      32: 'icons/icon-32.png',
+      48: 'icons/icon-48.png',
+      128: 'icons/icon-128.png',
+    },
   },
   background: {
     service_worker: 'src/background/index.ts',
