@@ -130,7 +130,7 @@ This preserves the invariant in Conventions below: no `host_permissions` in the 
 - ~~**No reset path.**~~ **Done 2026-07-18** — two-step erase on the Unlock screen (`Unlock.tsx`).
 - ~~**No icons in the manifest.**~~ **Done 2026-07-18** — `public/icons/*`, all four sizes.
 - ~~**No import/export**~~ **Done 2026-07-18** — see the "2026-07-18 wave" section above.
-- **No profile switcher**, though it's MVP (#2). Schema and `activeProfile()` support profiles; the UI exposes exactly one. **Now the largest remaining MVP gap.**
+- ~~**No profile switcher**~~ **Done 2026-07-18, browser-verified** — `ProfileBar` above the tabs (switch/add/rename/delete), pure helpers + 7 tests in `schema.ts`/`schema.test.ts`. Delete is guarded (never zero profiles; removing the active one repoints to a survivor). With all four MVP-scope UI gaps closed, the next real work is Phase 2 (PDF).
 - **Auto-lock is absolute, not idle.** 15 minutes from unlock, so a long form can lock mid-fill. `vault/session.ts`. The UI states this honestly; changing it to refresh-on-use is a judgement call, not a bug fix.
 - ~~**Nothing has been verified in a real browser.**~~ **Browser-verified 2026-07-17** against `fixtures/sample-form.html` in Chrome. Scan/match/fill work end to end across all five naming conventions; the password-named-"email" trap, disabled, readonly, hidden, and the `dependents` lookalike are all correctly skipped; vault persistence + unlock round-trip confirmed. This run caught and fixed a real bug (see below). Event dispatch on fill is covered by `scanner.test.ts` and behaves identically in jsdom, so it needs no separate browser check; `checkVisibility` was the true jsdom gap and it now passes in a real engine.
 
