@@ -3,14 +3,37 @@ import { activeProfile, type VaultData } from '../../vault/schema'
 import { confidenceLabel, suggestFills, type Suggestion } from '../../matcher/match'
 import { fillActiveTab, NoPageAccessError, scanActiveTab } from '../tab'
 import { SiteBadgeToggle } from './SiteBadgeToggle'
+import { PdfPanel } from './PdfPanel'
 import type { FieldMeta } from '../../matcher/infer'
+
+/**
+ * "Fill a form" — either the page the user is on or a PDF file they hand us.
+ * They're two sources for the same job (match the vault, review, fill), so they
+ * live behind one tab with a source toggle rather than as separate tabs.
+ */
+export function FillPanel({ vault }: { vault: VaultData }) {
+  const [source, setSource] = useState<'page' | 'pdf'>('page')
+  return (
+    <div class="stack">
+      <div class="segmented pad-x" role="tablist">
+        <button role="tab" aria-selected={source === 'page'} class={source === 'page' ? 'on' : ''} onClick={() => setSource('page')}>
+          This page
+        </button>
+        <button role="tab" aria-selected={source === 'pdf'} class={source === 'pdf' ? 'on' : ''} onClick={() => setSource('pdf')}>
+          PDF file
+        </button>
+      </div>
+      {source === 'page' ? <PagePanel vault={vault} /> : <PdfPanel vault={vault} />}
+    </div>
+  )
+}
 
 type State =
   | { status: 'scanning' }
   | { status: 'no-access' }
   | { status: 'ready'; fields: FieldMeta[] }
 
-export function FillPanel({ vault }: { vault: VaultData }) {
+function PagePanel({ vault }: { vault: VaultData }) {
   const [state, setState] = useState<State>({ status: 'scanning' })
   const [filled, setFilled] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
@@ -53,7 +76,8 @@ export function FillPanel({ vault }: { vault: VaultData }) {
       <div class="pad stack">
         <p class="muted">FormVault can't read this page.</p>
         <p class="muted small">
-          Browser pages, the extensions gallery, and PDFs are off limits. PDF support is coming.
+          Browser pages, the extensions gallery, and PDFs open in the viewer are off limits. To fill a PDF,
+          switch to “PDF file” above and choose the file.
         </p>
       </div>
     )

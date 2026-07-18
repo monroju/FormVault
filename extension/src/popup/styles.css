@@ -294,3 +294,70 @@ button.link.danger {
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
+
+/* Fill-source switch (This page / PDF file) */
+.segmented {
+  display: flex;
+  gap: 6px;
+  padding-top: 12px;
+  padding-bottom: 2px;
+}
+.segmented button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.segmented button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* File picker styled as a button; the real input sits invisibly on top. */
+.filebtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+}
+.link-file {
+  position: relative;
+  display: inline-flex;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.filebtn input[type='file'],
+.link-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* PDF suggestion rows: a checkbox beside the field summary. */
+.field .check {
+  align-items: flex-start;
+  color: inherit;
+}
+.field-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
