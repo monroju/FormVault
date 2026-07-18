@@ -165,6 +165,16 @@ A combobox has no settable value — the widget owns its state — so `fillCombo
 
 Traps: dispatch synthetic clicks with `new MouseEvent(type, {bubbles, cancelable})` — do NOT pass `view: window` (jsdom rejects it and it's unnecessary). Limits: only ARIA-compliant widgets; a fully div-based dropdown with no roles is invisible to this. Browser-verified against `fixtures/combobox.html` (a real vanilla-JS ARIA combobox): the Spain option was selected and the widget's own onSelect fired.
 
+### Phase 5 — Firefox port (build validated 2026-07-18; interactive runtime verify pending)
+
+`npm run build:firefox` builds Chrome (`dist/`) then runs `scripts/build-firefox.mjs` to emit `dist-firefox/`. The only real difference is the background: Chrome uses a service worker, Firefox MV3 uses a **module event page** (`background: { scripts: ['service-worker-loader.js'], type: 'module' }`) pointing at the same built crxjs loader. The transform also adds `browser_specific_settings.gecko` (id `formvault@formvault.app`, `strict_min_version: 128.0`, and `data_collection_permissions: { required: ['none'] }` — FormVault collects nothing), drops `minimum_chrome_version`, and strips the Chrome-only `use_dynamic_url` (its `false` default is what loader.js needs anyway).
+
+- **Validated:** `web-ext lint` → **0 errors** (warnings are the expected `import()`/innerHTML notices from bundled libs + our loader). `web-ext run` **installs it as a temporary add-on with no load errors** — the module event-page background loads clean.
+- **API layer confirmed compatible:** per MDN, in MV3 Firefox's `chrome.*` returns **promises** on async methods ("Firefox and Safari have full support"), so the codebase's `await chrome.*` works unchanged — no webextension-polyfill needed.
+- **⚠️ Not yet interactively verified:** the popup fill flow and specifically the **`loader.js` dynamic-import in a Firefox content script** (the one Firefox-specific runtime unknown). This couldn't be automated safely here because the operator's personal Firefox was open and terminator can't reliably isolate the `web-ext` test instance from it — driving the wrong Firefox is a privacy risk. Next: a clean-session `web-ext run` smoke test — open the popup, create/unlock a vault, and fill `fixtures/sample-form.html` + `fixtures/combobox.html`. If the loader path fails in Firefox, the fix is to fall back to a declared/inlined content script for the FF build rather than the executeScript+dynamic-import trick.
+
+Store-submission assets: `PRIVACY.md` (repo root) and `store/listing.md` (Chrome Web Store + AMO copy, permission justifications). The "0 network requests" hook is literally true and CSP-enforced — keep it that way.
+
 ### Conventions
 - Never `import` anything that opens a socket. The no-network claim is enforced by the CSP in `manifest.config.ts` (no `connect-src`) — keep it that way.
 - The derived key lives only in `chrome.storage.session` (memory-backed, TRUSTED_CONTEXTS only, never readable by content scripts). Never write a key or plaintext to `chrome.storage.local`.
