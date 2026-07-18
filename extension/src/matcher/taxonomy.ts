@@ -56,7 +56,7 @@ export const FIELD_DEFS: FieldDef[] = [
     label: 'Last name',
     category: 'identity',
     autocomplete: ['family-name'],
-    patterns: [/\b(last|family|sur)[\s_-]*name\b/i, /^(lname|lastname|surname)$/i, /\bapellidos?\b/i, /\bnachname\b/i],
+    patterns: [/\b(last|family|sur)[\s_-]*name\b/i, /^(lname|lastname|surname)$/i, /\bapellidos?\b/i, /\bnachname\b/i, /\bnom\b/i],
   },
   {
     key: 'fullName',
@@ -97,6 +97,10 @@ export const FIELD_DEFS: FieldDef[] = [
       // "street address 2", which addressLine2 has an equal-weight claim on and
       // would lose purely on definition order.
       /\bstreet[\s_-]*address\b(?![\s_-]*(line[\s_-]*)?2)/i,
+      // "Home/Mailing/Residential/… Address" — a qualifier before "address" is a
+      // strong line-1 signal. The qualifier list deliberately excludes "email",
+      // so "Email Address" never lands here; the lookahead keeps it off line 2.
+      /\b(home|mailing|residential|postal|physical|current|permanent|billing|shipping|delivery)[\s_-]+address\b(?![\s_-]*(line[\s_-]*)?2)/i,
       /^(address|street|addr|address1|streetaddress)$/i,
       /\bdirección\b/i,
       /\bstra(ss|ß)e\b/i,
@@ -135,14 +139,14 @@ export const FIELD_DEFS: FieldDef[] = [
     label: 'Country',
     category: 'address',
     autocomplete: ['country', 'country-name'],
-    patterns: [/\bcountry\b/i, /^(country|nation)$/i, /\bpaís\b/i, /\bland\b/i],
+    patterns: [/\bcountry\b/i, /^(country|nation)$/i, /\bpaís\b/i, /\bpais\b/i, /\bpays\b/i, /\bland\b/i],
   },
   {
     key: 'email',
     label: 'Email',
     category: 'contact',
     autocomplete: ['email'],
-    patterns: [/\be[\s_-]*mail\b/i, /^(email|mail|emailaddress)$/i, /\bcorreo\b/i],
+    patterns: [/\be[\s_-]*mail\b/i, /^(email|mail|emailaddress)$/i, /\bcorreo\b/i, /\bcourriel\b/i],
   },
   {
     key: 'phone',

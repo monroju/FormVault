@@ -136,6 +136,12 @@ function matchesAny(patterns: RegExp[], values: (string | undefined)[]): boolean
 /** "customer_first_name*" and "Customer First Name" should look the same to a regex. */
 function normalizeText(value: string): string {
   return value
+    // Fold diacritics so "Región"/"Téléphone" match ASCII patterns. matchesAny
+    // still tests the raw value too, so accented patterns keep working — this
+    // only widens what matches, never narrows. (ß is not a combining mark and is
+    // handled explicitly in the address patterns.)
+    .normalize('NFD')
+    .replace(new RegExp('[\\u0300-\\u036f]', 'g'), '') // strip combining diacritics
     .replace(/([a-z])([A-Z])/g, '$1 $2') // firstName -> first Name
     .replace(/[_\-.]+/g, ' ')
     .replace(/[*:?]+/g, ' ')
