@@ -66,8 +66,77 @@ function fill(items: { fieldId: string; value: string }[]): { filled: string[]; 
   return result
 }
 
+function fillAsync(items: { fieldId: string; value: string }[]): Promise<{ filled: string[]; failed: string[] }> {
+  return new Promise((resolve) => {
+    listener({ type: 'FILL', items }, {}, (response) => resolve(response as { filled: string[]; failed: string[] }))
+  })
+}
+
 const value = (selector: string): string =>
   document.querySelector<HTMLInputElement>(selector)?.value ?? '__missing__'
+
+/**
+ * A spec-following ARIA combobox: a div trigger controlling a listbox of
+ * options, the shape React-Select / MUI / Headless UI produce. Clicking an
+ * option records the choice, standing in for the widget's own onSelect.
+ */
+function addCombobox(opts: { editable?: boolean } = {}): { chosen: () => string } {
+  const wrap = document.createElement('div')
+  wrap.innerHTML = `
+    <span id="cb-label">Country</span>
+    ${opts.editable ? '<input id="cb" role="combobox" aria-controls="lb" aria-labelledby="cb-label" />'
+                    : '<div id="cb" role="combobox" aria-controls="lb" aria-labelledby="cb-label" tabindex="0">Choose…</div>'}
+    <ul id="lb" role="listbox">
+      <li role="option" id="o-fr">France</li>
+      <li role="option" id="o-es">Spain</li>
+      <li role="option" id="o-de">Germany</li>
+    </ul>`
+  document.body.appendChild(wrap)
+  let chosen = ''
+  for (const opt of wrap.querySelectorAll<HTMLElement>('[role="option"]')) {
+    opt.addEventListener('click', () => {
+      chosen = opt.textContent ?? ''
+    })
+  }
+  return { chosen: () => chosen }
+}
+
+describe('custom (ARIA) comboboxes', () => {
+  const entries: Entry[] = [{ id: '5', key: 'country', category: 'address', label: 'Country', value: 'Spain' }]
+
+  it('detects a div combobox and reads its label', () => {
+    addCombobox()
+    const field = scan().find((f) => f.elementId === 'cb')
+    expect(field).toBeTruthy()
+    expect(field!.label).toBe('Country')
+    expect(field!.inputType).toBe('combobox')
+  })
+
+  it('fills a combobox by clicking the matching option', async () => {
+    const box = addCombobox()
+    const suggestions = suggestFills(scan(), entries)
+    const country = suggestions.find((s) => s.field.elementId === 'cb')!
+    const result = await fillAsync([{ fieldId: country.field.id, value: 'Spain' }])
+    expect(result.filled).toContain(country.field.id)
+    expect(box.chosen()).toBe('Spain')
+  })
+
+  it('also drives an editable input combobox', async () => {
+    const box = addCombobox({ editable: true })
+    const suggestions = suggestFills(scan(), entries)
+    const country = suggestions.find((s) => s.field.elementId === 'cb')!
+    await fillAsync([{ fieldId: country.field.id, value: 'Spain' }])
+    expect(value('#cb')).toBe('Spain') // typed into the input…
+    expect(box.chosen()).toBe('Spain') // …and the option was clicked
+  })
+
+  it('reports failure when no option matches and there is nothing to type into', async () => {
+    addCombobox()
+    const country = suggestFills(scan(), entries).find((s) => s.field.elementId === 'cb')!
+    const result = await fillAsync([{ fieldId: country.field.id, value: 'Atlantis' }])
+    expect(result.failed).toContain(country.field.id)
+  })
+})
 
 describe('scanning the fixture form', () => {
   it('finds the fields a form actually offers', () => {

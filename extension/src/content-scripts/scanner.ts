@@ -13,11 +13,22 @@ import type { FillResult, PopupToContent, ScanResult } from '../messages'
 type FillableElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 /**
+ * A field the scanner is prepared to fill. `combobox` marks an ARIA
+ * combobox/listbox widget (React-Select, MUI, Headless UI, or any spec-following
+ * custom dropdown) — those can't take a value assignment; they're filled by
+ * opening the popup listbox and clicking the matching option. See fillCombobox.
+ */
+interface Tracked {
+  el: HTMLElement
+  combobox: boolean
+}
+
+/**
  * FieldMeta.id is an index into this array rather than a selector: selectors go
  * stale on re-render, and a stale selector means filling the wrong box. The
  * array is rebuilt on every scan and the popup always scans before it fills.
  */
-let tracked: FillableElement[] = []
+let tracked: Tracked[] = []
 
 // Guard against double-injection: chrome.scripting.executeScript on a tab that
 // already has the scanner would otherwise register a second listener and
@@ -37,7 +48,15 @@ function main(): void {
       return false
     }
     if (message.type === 'FILL') {
-      sendResponse(fill(message.items))
+      // Combobox fills are async (open the listbox, wait for options, click one),
+      // so return the result on the async channel. Native-only fills still
+      // resolve synchronously inside fill().
+      const result = fill(message.items)
+      if (result instanceof Promise) {
+        void result.then(sendResponse)
+        return true
+      }
+      sendResponse(result)
       return false
     }
     return false
@@ -66,15 +85,34 @@ function scanAndReport(): void {
 function scan(): FieldMeta[] {
   tracked = []
   const fields: FieldMeta[] = []
+  const seen = new Set<Element>()
+
+  const push = (el: HTMLElement, meta: FieldMeta, combobox: boolean) => {
+    seen.add(el)
+    tracked.push({ el, combobox })
+    fields.push(meta)
+  }
 
   const elements = document.querySelectorAll<FillableElement>('input, select, textarea')
   for (const element of elements) {
     if (!isCandidate(element)) continue
+    // A native <input> can itself be an ARIA combobox (MUI/Headless render one).
+    // Setting its value wouldn't pick an option, so treat it as a combobox.
+    const combobox = isComboboxTrigger(element)
     const meta = describe(element, String(tracked.length))
+    if (combobox) meta.inputType = 'combobox'
     if (!isFillable(meta)) continue
-    tracked.push(element)
-    fields.push(meta)
+    push(element, meta, combobox)
   }
+
+  // Non-native custom dropdowns: a div/button acting as a combobox. Native
+  // <select> never matches [role="combobox"] (its role is implicit), so it stays
+  // on the value-setting path above.
+  for (const element of document.querySelectorAll<HTMLElement>('[role="combobox"], [aria-haspopup="listbox"]')) {
+    if (seen.has(element) || !isComboboxCandidate(element)) continue
+    push(element, describeCombobox(element, String(tracked.length)), true)
+  }
+
   return fields
 }
 
@@ -100,7 +138,7 @@ function isCandidate(element: FillableElement): boolean {
  * invisible fields are frequently spam honeypots, and filling one is how you
  * get flagged as a bot on the user's own form submission.
  */
-function isVisible(element: FillableElement): boolean {
+function isVisible(element: HTMLElement): boolean {
   if (typeof element.checkVisibility !== 'function') return true
   return element.checkVisibility({
     checkVisibilityCSS: true,
@@ -123,8 +161,9 @@ function describe(element: FillableElement, id: string): FieldMeta {
   }
 }
 
-/** Label resolution, most to least reliable. */
-function findLabel(element: FillableElement): string | undefined {
+/** Label resolution, most to least reliable. Works for any element, so custom
+ * combobox widgets (which have no `.labels`) resolve a label the same way. */
+function findLabel(element: HTMLElement): string | undefined {
   const labelledBy = element.getAttribute('aria-labelledby')
   if (labelledBy) {
     const text = labelledBy
@@ -135,8 +174,9 @@ function findLabel(element: FillableElement): string | undefined {
     if (text) return clean(text)
   }
 
-  if (element.labels && element.labels.length > 0) {
-    const text = Array.from(element.labels)
+  const labels = 'labels' in element ? (element as HTMLInputElement).labels : null
+  if (labels && labels.length > 0) {
+    const text = Array.from(labels)
       .map((l) => l.textContent ?? '')
       .join(' ')
       .trim()
@@ -160,24 +200,163 @@ function clean(text: string): string {
   return text.replace(/\s+/g, ' ').replace(/[:*]\s*$/, '').trim()
 }
 
-function fill(items: { fieldId: string; value: string }[]): FillResult {
+/** Is this native control actually an ARIA combobox (so value-setting won't work)? */
+function isComboboxTrigger(element: HTMLElement): boolean {
+  return element.getAttribute('role') === 'combobox' || element.getAttribute('aria-haspopup') === 'listbox'
+}
+
+/** Whether a non-native combobox element is worth offering to fill. */
+function isComboboxCandidate(element: HTMLElement): boolean {
+  if (element.getAttribute('aria-disabled') === 'true') return false
+  if (element.getAttribute('aria-hidden') === 'true') return false
+  if (!isVisible(element)) return false
+  return true
+}
+
+function describeCombobox(element: HTMLElement, id: string): FieldMeta {
+  return {
+    id,
+    name: element.getAttribute('name') || undefined,
+    elementId: element.id || undefined,
+    label: findLabel(element),
+    ariaLabel: element.getAttribute('aria-label') ?? undefined,
+    inputType: 'combobox',
+    currentValue: comboValue(element),
+  }
+}
+
+/** The combobox's currently-shown value: its input value, or its own short text. */
+function comboValue(element: HTMLElement): string | undefined {
+  if (element instanceof HTMLInputElement) return element.value || undefined
+  const active = element.getAttribute('aria-activedescendant')
+  const selected = active ? document.getElementById(active)?.textContent : undefined
+  const text = (selected ?? element.textContent ?? '').trim()
+  return text && text.length <= 80 ? text : undefined
+}
+
+type FillItem = { fieldId: string; value: string }
+
+/** Sync for native fields; async only when a combobox is in the batch. */
+function fill(items: FillItem[]): FillResult | Promise<FillResult> {
+  const needsAsync = items.some((it) => tracked[Number(it.fieldId)]?.combobox)
+  return needsAsync ? fillAsync(items) : fillSync(items)
+}
+
+function fillSync(items: FillItem[]): FillResult {
   const filled: string[] = []
   const failed: string[] = []
-
   for (const item of items) {
-    const element = tracked[Number(item.fieldId)]
-    if (!element) {
+    const target = tracked[Number(item.fieldId)]
+    if (!target) {
       failed.push(item.fieldId)
       continue
     }
     try {
-      setValue(element, item.value)
+      setValue(target.el as FillableElement, item.value)
       filled.push(item.fieldId)
     } catch {
       failed.push(item.fieldId)
     }
   }
   return { type: 'FILL_RESULT', filled, failed }
+}
+
+async function fillAsync(items: FillItem[]): Promise<FillResult> {
+  const filled: string[] = []
+  const failed: string[] = []
+  for (const item of items) {
+    const target = tracked[Number(item.fieldId)]
+    if (!target) {
+      failed.push(item.fieldId)
+      continue
+    }
+    try {
+      if (target.combobox) await fillCombobox(target.el, item.value)
+      else setValue(target.el as FillableElement, item.value)
+      filled.push(item.fieldId)
+    } catch {
+      failed.push(item.fieldId)
+    }
+  }
+  return { type: 'FILL_RESULT', filled, failed }
+}
+
+/**
+ * Fill an ARIA combobox: open its listbox, wait for the options to appear, and
+ * click the one whose text matches. A combobox has no settable value — the
+ * widget owns its state — so the only honest way to pick a value is to drive the
+ * same interaction a user would. Editable comboboxes (an <input role=combobox>)
+ * also get the value typed first, which both filters the list and, if there is
+ * no fixed option list, stands as a free-text answer.
+ *
+ * Throws if nothing matched, so the popup reports the field as unfilled rather
+ * than leaving the user believing a value was set.
+ */
+async function fillCombobox(element: HTMLElement, value: string): Promise<void> {
+  openCombobox(element, value)
+  const option = await waitForOption(element, value)
+  if (option) {
+    pointerClick(option)
+    return
+  }
+  // Free-text combobox: the typed value is the answer, no option needed.
+  if (element instanceof HTMLInputElement && element.value.trim()) return
+  throw new Error('no matching option')
+}
+
+function openCombobox(element: HTMLElement, value: string): void {
+  element.focus?.()
+  if (element instanceof HTMLInputElement) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    if (setter) setter.call(element, value)
+    else element.value = value
+    element.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  pointerClick(element)
+}
+
+async function waitForOption(element: HTMLElement, value: string, timeoutMs = 600): Promise<HTMLElement | null> {
+  const start = timestamp()
+  for (;;) {
+    const option = findOption(element, value)
+    if (option) return option
+    if (timestamp() - start >= timeoutMs) return null
+    await delay(30)
+  }
+}
+
+function findOption(element: HTMLElement, value: string): HTMLElement | null {
+  const scope = listboxFor(element) ?? document
+  const options = Array.from(scope.querySelectorAll<HTMLElement>('[role="option"]')).filter(isVisible)
+  const wanted = value.trim().toLowerCase()
+  const text = (o: HTMLElement) => (o.getAttribute('aria-label') || o.textContent || '').trim().toLowerCase()
+  return options.find((o) => text(o) === wanted) ?? options.find((o) => text(o).startsWith(wanted)) ?? null
+}
+
+/** The listbox a combobox controls, so we read options from it and not the page. */
+function listboxFor(element: HTMLElement): ParentNode | null {
+  const ids = element.getAttribute('aria-controls') || element.getAttribute('aria-owns')
+  if (!ids) return null
+  for (const id of ids.split(/\s+/)) {
+    const node = document.getElementById(id)
+    if (node) return node
+  }
+  return null
+}
+
+function pointerClick(element: HTMLElement): void {
+  for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click'] as const) {
+    element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// setTimeout-based, so jsdom fake-timer-free tests still advance real time.
+function timestamp(): number {
+  return typeof performance !== 'undefined' ? performance.now() : new Date().getTime()
 }
 
 /**

@@ -155,7 +155,15 @@ Design decisions worth keeping:
 - Same sacred review step as Fill. Writing lands in the vault (via App's single `commit` path), overwrites are shown as `replaces "<old>"`, nothing is silent.
 - Suggestions dedupe by target key, keeping the highest-confidence field when two map to the same key.
 
-Verified in Chrome end to end: new captures (phone/city/postal not previously in the vault) persisted and then filled back; an Update overwrote an existing email; an unchanged value was correctly skipped. Native `<select>` autofill was also confirmed live (saved "Spain" → selected the `ES` option by visible text; `scanner.ts` `matchOption`). Custom JS dropdowns (React-Select / ARIA combobox / div-based) are still unsupported — the scanner only sees `input, select, textarea`.
+Verified in Chrome end to end: new captures (phone/city/postal not previously in the vault) persisted and then filled back; an Update overwrote an existing email; an unchanged value was correctly skipped. Native `<select>` autofill was also confirmed live (saved "Spain" → selected the `ES` option by visible text; `scanner.ts` `matchOption`).
+
+### Custom (ARIA) dropdowns — done 2026-07-18, browser-verified
+
+Beyond native `input/select/textarea`, the scanner now also detects ARIA comboboxes — `[role="combobox"]` and `[aria-haspopup="listbox"]` (React-Select, MUI, Headless UI, any spec-following custom dropdown), including an `<input role=combobox>` (marked combobox so it isn't value-set). They carry `inputType: 'combobox'` and match on label/aria-label/name like anything else.
+
+A combobox has no settable value — the widget owns its state — so `fillCombobox` drives the real interaction: open the trigger, wait (polled, ~600ms) for the `[role="option"]` list (found via `aria-controls`/`aria-owns`, else document-wide), and click the option whose text matches. An editable combobox also gets the value typed first, which filters the list and stands as a free-text answer if there's no fixed option. No match → reported failed, never force-set. This makes FILL async: `fill()` returns a Promise only when a combobox is in the batch (native-only stays sync so nothing else changed), and the message handler returns `true` to keep the channel open.
+
+Traps: dispatch synthetic clicks with `new MouseEvent(type, {bubbles, cancelable})` — do NOT pass `view: window` (jsdom rejects it and it's unnecessary). Limits: only ARIA-compliant widgets; a fully div-based dropdown with no roles is invisible to this. Browser-verified against `fixtures/combobox.html` (a real vanilla-JS ARIA combobox): the Spain option was selected and the widget's own onSelect fired.
 
 ### Conventions
 - Never `import` anything that opens a socket. The no-network claim is enforced by the CSP in `manifest.config.ts` (no `connect-src`) — keep it that way.

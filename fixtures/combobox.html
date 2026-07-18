@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FormVault — custom dropdown fixture</title>
+    <style>
+      body { font: 15px system-ui, sans-serif; max-width: 520px; margin: 40px auto; }
+      label { display: block; font-weight: 600; margin: 18px 0 6px; }
+      input { width: 100%; padding: 8px; box-sizing: border-box; }
+      .combo { position: relative; }
+      .combo-trigger {
+        border: 1px solid #999; border-radius: 6px; padding: 8px 10px; cursor: pointer; background: #fff;
+      }
+      .combo-list {
+        position: absolute; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
+        border: 1px solid #999; border-radius: 6px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+        max-height: 220px; overflow: auto; z-index: 10;
+      }
+      .combo-list[hidden] { display: none; }
+      .combo-list li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+      .combo-list li:hover, .combo-list li[aria-selected="true"] { background: #eef4f0; }
+      .out { margin-top: 24px; color: #2f6f4f; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Custom dropdown fixture</h1>
+    <p>A spec-following ARIA combobox (a div trigger + a listbox of options), the shape React-Select / MUI produce.</p>
+
+    <form>
+      <label for="firstName">First name</label>
+      <input id="firstName" name="firstName" autocomplete="given-name" />
+
+      <label id="country-label">Country</label>
+      <div class="combo">
+        <div
+          id="country"
+          class="combo-trigger"
+          role="combobox"
+          aria-controls="country-list"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-labelledby="country-label"
+          tabindex="0"
+        >Choose a country…</div>
+        <ul id="country-list" class="combo-list" role="listbox" aria-labelledby="country-label" hidden>
+          <li role="option" data-value="fr">France</li>
+          <li role="option" data-value="es">Spain</li>
+          <li role="option" data-value="de">Germany</li>
+          <li role="option" data-value="pt">Portugal</li>
+          <li role="option" data-value="it">Italy</li>
+        </ul>
+      </div>
+    </form>
+
+    <p class="out" id="out">Country selected: <span id="chosen">(none)</span></p>
+
+    <script>
+      const trigger = document.getElementById('country')
+      const list = document.getElementById('country-list')
+      const chosen = document.getElementById('chosen')
+
+      function open() {
+        list.hidden = false
+        trigger.setAttribute('aria-expanded', 'true')
+      }
+      function close() {
+        list.hidden = true
+        trigger.setAttribute('aria-expanded', 'false')
+      }
+      trigger.addEventListener('click', () => (list.hidden ? open() : close()))
+      list.addEventListener('click', (e) => {
+        const li = e.target.closest('[role="option"]')
+        if (!li) return
+        for (const o of list.querySelectorAll('[role="option"]')) o.removeAttribute('aria-selected')
+        li.setAttribute('aria-selected', 'true')
+        trigger.textContent = li.textContent
+        chosen.textContent = li.textContent
+        close()
+      })
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.combo')) close()
+      })
+    </script>
+  </body>
+</html>
