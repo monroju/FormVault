@@ -98,6 +98,12 @@ export function PdfPanel({ vault }: { vault: VaultData }) {
           {state.status === 'reading' ? 'Reading…' : 'Choose a PDF'}
           <input type="file" accept="application/pdf,.pdf" onChange={onFile} disabled={state.status === 'reading'} />
         </label>
+        <button class="link" onClick={openWorkspace}>
+          Open the visual PDF workspace ↗
+        </button>
+        <p class="muted small">
+          The workspace opens the PDF in a full tab and shows each field boxed on the page.
+        </p>
       </div>
     )
   }
@@ -189,6 +195,10 @@ function PickAnother({ onFile, inline }: { onFile: (e: Event) => void; inline?: 
       <input type="file" accept="application/pdf,.pdf" onChange={onFile} />
     </label>
   )
+}
+
+function openWorkspace(): void {
+  void chrome.tabs.create({ url: chrome.runtime.getURL('src/pdfview/index.html') })
 }
 
 function messageFor(e: unknown): string {
