@@ -178,6 +178,10 @@ button.primary:disabled {
   opacity: 0.45;
   cursor: default;
 }
+button.primary.danger-btn {
+  background: var(--danger);
+  color: #ffffff;
+}
 button.link {
   background: none;
   border: none;

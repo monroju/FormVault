@@ -7,9 +7,10 @@ import { Unlock } from './views/Unlock'
 import { FillPanel } from './views/FillPanel'
 import { CapturePanel } from './views/CapturePanel'
 import { VaultEditor } from './views/VaultEditor'
+import { Settings } from './views/Settings'
 
 type Screen = 'loading' | 'setup' | 'locked' | 'unlocked'
-type Tab = 'fill' | 'capture' | 'vault'
+type Tab = 'fill' | 'capture' | 'vault' | 'settings'
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('loading')
@@ -51,6 +52,15 @@ export function App() {
     setScreen('locked')
   }, [])
 
+  // The vault was erased from the Unlock screen. Nothing to lock; drop back to
+  // first-run setup with no key or data in hand.
+  const onReset = useCallback(() => {
+    setKey(null)
+    setVault(null)
+    setTab('fill')
+    setScreen('setup')
+  }, [])
+
   /** Single write path, so no view can persist without re-encrypting. */
   const commit = useCallback(
     async (next: VaultData) => {
@@ -63,7 +73,7 @@ export function App() {
 
   if (screen === 'loading') return <div class="pad muted">Opening vault…</div>
   if (screen === 'setup') return <Setup onReady={onUnlocked} />
-  if (screen === 'locked') return <Unlock onUnlocked={onUnlocked} />
+  if (screen === 'locked') return <Unlock onUnlocked={onUnlocked} onReset={onReset} />
   if (!vault) return <div class="pad muted">Opening vault…</div>
 
   return (
@@ -80,13 +90,16 @@ export function App() {
 
       <nav class="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'fill'} class={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>
-          Fill this page
+          Fill
         </button>
         <button role="tab" aria-selected={tab === 'capture'} class={tab === 'capture' ? 'on' : ''} onClick={() => setTab('capture')}>
-          Save from page
+          Save
         </button>
         <button role="tab" aria-selected={tab === 'vault'} class={tab === 'vault' ? 'on' : ''} onClick={() => setTab('vault')}>
-          My vault
+          Vault
+        </button>
+        <button role="tab" aria-selected={tab === 'settings'} class={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
+          Settings
         </button>
       </nav>
 
@@ -94,8 +107,10 @@ export function App() {
         <FillPanel vault={vault} />
       ) : tab === 'capture' ? (
         <CapturePanel vault={vault} onSave={commit} />
-      ) : (
+      ) : tab === 'vault' ? (
         <VaultEditor vault={vault} onChange={commit} />
+      ) : (
+        <Settings onReplaced={onUnlocked} />
       )}
     </div>
   )

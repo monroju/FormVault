@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { activeProfile, type VaultData } from '../../vault/schema'
 import { confidenceLabel, suggestFills, type Suggestion } from '../../matcher/match'
 import { fillActiveTab, NoPageAccessError, scanActiveTab } from '../tab'
+import { SiteBadgeToggle } from './SiteBadgeToggle'
 import type { FieldMeta } from '../../matcher/infer'
 
 type State =
@@ -75,6 +76,7 @@ export function FillPanel({ vault }: { vault: VaultData }) {
           Found {state.fields.length} field{state.fields.length === 1 ? '' : 's'} on this page, but none look
           like anything you've saved.
         </p>
+        <SiteBadgeToggle />
       </div>
     )
   }
@@ -118,6 +120,8 @@ export function FillPanel({ vault }: { vault: VaultData }) {
       </ul>
 
       {error && <p class="pad-x error small">{error}</p>}
+
+      <SiteBadgeToggle />
 
       <div class="pad sticky">
         <button class="primary" disabled={unfilled.length === 0} onClick={() => void fill(unfilled)}>
