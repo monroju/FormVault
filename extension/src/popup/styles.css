@@ -295,6 +295,71 @@ button.link.danger {
   border-top: 1px solid var(--line);
 }
 
+/* Full-page PDF workspace (src/pdfview) — override the fixed popup width. */
+body.pdfview {
+  width: auto;
+  max-width: 1100px;
+  max-height: none;
+  margin: 0 auto;
+}
+.pdfhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.pdfwrap {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.pdfreview {
+  flex: 0 0 300px;
+  position: sticky;
+  top: 12px;
+}
+.pdfpreview {
+  flex: 1;
+  min-width: 320px;
+  overflow-x: auto;
+}
+.pdfpage {
+  position: relative;
+  margin: 0 0 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  background: #fff;
+}
+.pdfpage img {
+  display: block;
+}
+.ov {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 2px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ov.match {
+  border: 2px solid var(--accent);
+  background: rgba(47, 111, 79, 0.16);
+}
+.ov.match.off {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.5;
+}
+.ov.plain {
+  border: 1px dashed rgba(120, 120, 120, 0.7);
+}
+.ov-val {
+  font-size: 10px;
+  line-height: 1.1;
+  color: #14351f;
+  padding: 1px 3px;
+  white-space: nowrap;
+}
+
 /* Fill-source switch (This page / PDF file) */
 .segmented {
   display: flex;

@@ -14,6 +14,9 @@ export default defineConfig({
         // needs to be its own entry point. Its classic-script loader is
         // public/loader.js, which is deliberately not built.
         scanner: 'src/content-scripts/scanner.ts',
+        // Standalone extension page (the full PDF workspace). Not in the
+        // manifest — opened in a tab via chrome.runtime.getURL / tabs.create.
+        pdfview: 'src/pdfview/index.html',
       },
       output: {
         // public/loader.js hardcodes this filename in a getURL call.
