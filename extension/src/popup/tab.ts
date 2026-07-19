@@ -40,7 +40,14 @@ export async function scanActiveTab(): Promise<FieldMeta[]> {
     // loader.js, not scanner.js: executeScript injects a classic script, which
     // cannot carry the static import Rollup leaves in scanner.js. See
     // content-scripts/loader.ts.
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['loader.js'] })
+    //
+    // The path is root-absolute ('/loader.js', not 'loader.js') on purpose.
+    // Chrome resolves a bare `files` path against the extension root either way,
+    // but Firefox resolves it against the CALLING document's URL — from the
+    // popup at src/popup/ that becomes src/popup/loader.js, which doesn't exist,
+    // and executeScript fails with "Unable to load script" before the scanner is
+    // ever injected. A leading slash forces extension-root resolution in both.
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['/loader.js'] })
     const response = await sendWithRetry(tabId, { type: 'SCAN' })
     return isScanResult(response) ? response.fields : []
   } catch {
