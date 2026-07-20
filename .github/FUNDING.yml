@@ -1,0 +1,9 @@
+# Shows a "Sponsor" button on the GitHub repo and powers the in-extension
+# "Support FormVault" link (src/links.ts SUPPORT_URL).
+#
+# GitHub Sponsors must be enabled on the account before the button appears:
+#   https://github.com/sponsors  ->  join the waitlist / set up a profile.
+# Until then, switch SUPPORT_URL to a Ko-fi or LemonSqueezy link instead.
+github: [monroju]
+# ko_fi: your-kofi-handle          # uncomment + set to use Ko-fi
+# custom: ["https://your-lemonsqueezy-store-url"]

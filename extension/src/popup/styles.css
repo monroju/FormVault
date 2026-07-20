@@ -295,6 +295,24 @@ button.link.danger {
   border-top: 1px solid var(--line);
 }
 
+/* About & support links in Settings. */
+.about {
+  padding-bottom: 12px;
+}
+.linkrow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.linkrow a {
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+}
+.linkrow a:hover {
+  text-decoration: underline;
+}
+
 /* Full-page PDF workspace (src/pdfview) — override the fixed popup width. */
 body.pdfview {
   width: auto;

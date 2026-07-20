@@ -1,6 +1,6 @@
 {
   "name": "formvault",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Fill any form once. Never type your own address again. Local, encrypted, no network.",
   "license": "MIT",
