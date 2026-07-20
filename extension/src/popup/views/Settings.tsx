@@ -9,6 +9,7 @@ import {
 } from '../../sites'
 import { activeTabUrl } from '../tab'
 import { RestorePanel } from './RestorePanel'
+import { About } from './About'
 import type { VaultData } from '../../vault/schema'
 
 /**
@@ -29,6 +30,11 @@ export function Settings({ onReplaced }: { onReplaced: (key: CryptoKey, vault: V
       <section class="group">
         <h2>Badge on these sites</h2>
         <SiteBadges />
+      </section>
+
+      <section class="group">
+        <h2>About &amp; support</h2>
+        <About />
       </section>
     </div>
   )
