@@ -70,4 +70,4 @@ Productivity / Tools
 - No remote code, no eval, no external network. CSP has no `connect-src`.
 - The bundled `pdf-lib` (PDF fill) and `pdf.js` (PDF preview) run entirely
   locally; they are lazy‑loaded and never fetch anything.
-- Source: <repository URL>. Privacy policy: PRIVACY.md in the repo.
+- Source: https://github.com/monroju/FormVault (public). Privacy policy: https://github.com/monroju/FormVault/blob/master/PRIVACY.md
