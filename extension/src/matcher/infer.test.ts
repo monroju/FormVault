@@ -173,6 +173,55 @@ describe('suggestFills', () => {
   })
 })
 
+describe('suggestFills with several saved values per field (schema 2)', () => {
+  // Two addresses and two "NIE Number" customs, the first of each being the
+  // user's default. Nothing here is normalized through the vault helpers on
+  // purpose — the matcher is handed raw entry lists in production too.
+  const entries: Entry[] = [
+    { id: 'now', key: 'city', category: 'address', label: 'City', value: 'Madrid', primary: true },
+    { id: 'then', key: 'city', category: 'address', label: 'City', value: 'Sevilla', context: 'until 2021' },
+    { id: 'nie', key: 'custom', category: 'custom', label: 'NIE Number', value: 'X1234567L', primary: true },
+    { id: 'nie2', key: 'custom', category: 'custom', label: 'NIE Number', value: 'Y7654321M' },
+  ]
+
+  it('fills the group default, not whichever was saved first', () => {
+    const reversed = [entries[1]!, entries[0]!] // "then" first in the list
+    expect(suggestFills([field({ id: 'a', autocomplete: 'address-level2' })], reversed)[0]?.entry.id).toBe('now')
+  })
+
+  it('offers the siblings as alternatives without filling them', () => {
+    const suggestion = suggestFills([field({ id: 'a', autocomplete: 'address-level2' })], entries)[0]!
+    expect(suggestion.entry.value).toBe('Madrid')
+    expect(suggestion.alternatives?.map((e) => e.value)).toEqual(['Sevilla'])
+  })
+
+  it('leaves alternatives absent when there is only one saved value', () => {
+    const single: Entry[] = [{ id: '1', key: 'email', category: 'contact', label: 'Email', value: 'me@example.com' }]
+    expect(suggestFills([field({ id: 'a', autocomplete: 'email' })], single)[0]?.alternatives).toBeUndefined()
+  })
+
+  it('picks the default among customs sharing a label, and offers the other', () => {
+    const suggestion = suggestFills([field({ id: 'a', label: 'NIE Number' })], [entries[3]!, entries[2]!])[0]!
+    expect(suggestion.entry.value).toBe('X1234567L')
+    expect(suggestion.alternatives?.map((e) => e.value)).toEqual(['Y7654321M'])
+  })
+
+  it('does not treat two differently-labelled customs as alternatives', () => {
+    // "NIE Number" and "Passport Expiry" are separate facts, not competing
+    // answers to the same question.
+    const mixed: Entry[] = [
+      entries[2]!,
+      { id: 'exp', key: 'custom', category: 'custom', label: 'Passport Expiry', value: '2031-04-02' },
+    ]
+    expect(suggestFills([field({ id: 'a', label: 'NIE Number' })], mixed)[0]?.alternatives).toBeUndefined()
+  })
+
+  it('captures over the default rather than overwriting a past value', () => {
+    const caps = suggestCaptures([field({ id: 'a', autocomplete: 'address-level2', currentValue: 'Bilbao' })], entries)
+    expect(caps[0]).toMatchObject({ kind: 'update', existingEntryId: 'now', existingValue: 'Madrid' })
+  })
+})
+
 describe('suggestCaptures', () => {
   const entries: Entry[] = [
     { id: '1', key: 'email', category: 'contact', label: 'Email', value: 'me@example.com' },

@@ -1,12 +1,20 @@
 import { infer, isFillable, type FieldMeta } from './infer'
 import { fieldDef, type Category, type FieldKey } from './taxonomy'
-import type { Entry } from '../vault/schema'
+import { primaryOf, siblingsOf, type Entry } from '../vault/schema'
 
 export interface Suggestion {
   field: FieldMeta
   entry: Entry
   confidence: number
   reason: string
+  /**
+   * Schema 2. Other saved values that could go in this field — the second
+   * address, the previous employer. Populated only when there is more than one,
+   * so the common case still renders as a single answer. The matcher picks the
+   * primary and says so; choosing between siblings is the user's call, and
+   * eventually a contextual resolver's suggestion, never a heuristic's.
+   */
+  alternatives?: Entry[]
 }
 
 /**
@@ -20,23 +28,38 @@ export function suggestFills(fields: FieldMeta[], entries: Entry[]): Suggestion[
   for (const field of fields) {
     const custom = matchCustomEntry(field, entries)
     if (custom) {
-      suggestions.push(custom)
+      suggestions.push({ ...custom, ...withAlternatives(entries, custom.entry) })
       continue
     }
 
     const guess = infer(field)
     if (!guess || guess.confidence < MIN_CONFIDENCE) continue
 
-    const entry = entries.find((e) => e.key === guess.key)
+    const entry = primaryOf(entries, guess.key)
     if (!entry) continue
 
-    suggestions.push({ field, entry, confidence: guess.confidence, reason: guess.reason })
+    suggestions.push({
+      field,
+      entry,
+      confidence: guess.confidence,
+      reason: guess.reason,
+      ...withAlternatives(entries, entry),
+    })
   }
 
   return suggestions.sort((a, b) => b.confidence - a.confidence)
 }
 
 export const MIN_CONFIDENCE = 0.5
+
+/**
+ * The siblings of the chosen entry, as a spreadable fragment so `alternatives`
+ * stays absent (not an empty array) in the ordinary one-value-per-field case.
+ */
+function withAlternatives(entries: Entry[], chosen: Entry): Pick<Suggestion, 'alternatives'> {
+  const others = siblingsOf(entries, chosen).filter((e) => e.id !== chosen.id)
+  return others.length > 0 ? { alternatives: others } : {}
+}
 
 /**
  * The inverse of suggestFills: the user has typed values into a form, and we
@@ -111,7 +134,10 @@ export function suggestCaptures(fields: FieldMeta[], entries: Entry[]): CaptureS
     const def = fieldDef(guess.key)
     if (!def) continue
 
-    const existing = entries.find((e) => e.key === guess.key)
+    // Capture updates the group's default, never a sibling — overwriting the
+    // *previous* address with a value typed into a current-address field would
+    // be a silent data loss.
+    const existing = primaryOf(entries, guess.key)
     if (existing && existing.value === value) continue // already saved, nothing to do
 
     keepBest(`key:${guess.key}`, {
@@ -145,7 +171,11 @@ export function confidenceLabel(confidence: number): string {
  * into the wrong box, which is far worse than not filling it at all.
  */
 function matchCustomEntry(field: FieldMeta, entries: Entry[]): (Suggestion & { entry: Entry }) | null {
-  const customs = entries.filter((e) => e.key === 'custom')
+  // Primary first, so two customs sharing a label resolve to the user's
+  // default rather than to whichever happened to be saved first.
+  const customs = entries
+    .filter((e) => e.key === 'custom')
+    .sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)))
   if (customs.length === 0) return null
 
   const haystacks = [field.label, field.ariaLabel, field.name, field.elementId, field.placeholder]
