@@ -1,4 +1,8 @@
-# CLAUDE.md — FormVault: Local PDF Form Auto-Fill
+# CLAUDE.md — Quillfill: Local PDF Form Auto-Fill
+
+> **Renamed 2026-07-21: FormVault → Quillfill** (the Chrome store already had 5 "FormVault"/"Form Vault" extensions, incl. an exact "OneFill" form-filler, so both of those were ruled out; "Quillfill" verified clear on Chrome Web Store + AMO). The store-facing name, package name, Firefox gecko id (`quillfill@quillfill.app`), backup magic string (`quillfill-backup`), and all UI/doc copy are now "Quillfill". Intentionally NOT changed: the GitHub repo is still `monroju/FormVault` (`REPO_URL` in `src/links.ts` + the two URLs in `store/listing.md`) — rename the repo separately if wanted; GitHub redirects the old URL. Older log entries below still say "FormVault" as historical record.
+>
+> **⚠️ The Chrome extension is ALREADY LIVE** (published 2026-07-21 by dev `luxextenebries`, extension id `pgipgdjaeknoakoiklikbfpaomofjgeg`, was v0.1.0, 0 users). Renaming a *published* extension = edit manifest name → bump version (now `0.2.0`) → re-upload zip → submit for review. The **extension id never changes**; the store URL slug updates to `/quillfill/<id>` after approval and the old `/formvault/` URL redirects. Firefox/AMO was NOT yet submitted (only unrelated "Local Form Vault" exists there), so the fresh gecko id is safe.
 
 ## Project Overview
 A browser extension + local encrypted vault that detects fillable PDF and HTML forms and auto-fills them from the user's own saved field data. General-purpose — works on any form (government, medical, HR, school), not tied to any specific country or use case. No cloud sync by default; everything stays on-device.
@@ -95,6 +99,49 @@ A browser extension + local encrypted vault that detects fillable PDF and HTML f
 - **Capture-from-page — done (2026-07-17).** "Save from page" tab; the vault now seeds itself from filled forms. See its section below.
 - **Phase 4 — matching-accuracy pass done 2026-07-18.** `src/matcher/accuracy.test.ts` is a 62-case labeled corpus of how real forms across categories (shipping/gov/medical/HR/school) + languages name fields, with negatives that must decline. Drove it from 90%→100% by fixing real gaps: diacritic-folding in `normalizeText` (so "Región"/"Téléphone" match ASCII patterns), a "Home/Mailing/… Address"→addressLine1 pattern (qualifier-gated so "Email Address" never lands there), and French Nom/Courriel/Pays. The corpus is the regression net — a new pattern that widens recall must not flip any negative to a match.
 - **Import/Export, reset path, icons, opt-in badge — done (2026-07-18), build+typecheck+105 tests green, browser-verified 2026-07-18 (Chrome, Default profile).** See "2026-07-18 wave" below. The browser pass caught and fixed a real popup-teardown bug in the badge flow.
+- **Vault schema 2 — done 2026-08-03, typecheck + 219 tests + both builds green, NOT browser-verified.** Data-model groundwork for contextual matching: several saved values per field, named records, per-entry context notes, and `vault/describe.ts` as an explicit privacy boundary. See "Schema 2" below.
+
+### Schema 2 — a vault that can hold a life, not a row (2026-08-03)
+
+The premise of contextual filling ("read a 10-page medical intake, answer it from what you already know") fails on a vault that stores exactly one value per field. Real forms ask for the *previous* address, the employer *before this one*, a *dependent's* date of birth. Schema 2 is the data model for that, and nothing more — no matching layer, no network, no UI yet.
+
+Everything added is optional, so **a schema-1 entry is already a valid schema-2 entry** and the migration is additive. `SCHEMA_VERSION` 1 → 2.
+
+- **`Entry.context?`** — the user's own disambiguating note ("employer 2019-2022", "my daughter, born 2015"). Free-form on purpose: this is the field a future resolver reasons over, and the user must be able to say anything.
+- **`Entry.recordId?` + `Profile.records`** — `FactRecord { id, label, kind }` names a grouping ("Previous address (2018-2021)", kind `address`), so the label is stored once rather than repeated on every member entry. **`deleteRecord` unlinks its members, it does not delete them** — dropping a label must never silently destroy the address behind it.
+- **`Entry.primary?`** — the default among entries that compete for the same field. Competition is by `groupKeyOf`: the taxonomy key, except custom entries which group by *label* (two "NIE Number" entries compete; "NIE Number" and "Passport Expiry" do not).
+- **Readers stay tolerant.** `normalizeProfile` guarantees exactly one primary per group and drops dangling `recordId`s, but `primaryOf` degrades to "first in the list" when nothing is flagged. A vault edited outside these helpers (the popup views still splice `profile.entries` directly) must still fill *an* address rather than none. `normalizeProfile` never overrules a primary the user already chose, and is idempotent.
+- **Matcher.** `suggestFills` fills the group default and reports the siblings as `Suggestion.alternatives` (absent, not empty, in the one-value case) — choosing between them is the user's call, and eventually a resolver's, never a heuristic's. `suggestCaptures` writes over the *default*, never a sibling: capturing a current address over a past one would be silent data loss.
+
+#### `vault/describe.ts` is the privacy boundary — keep it that way
+
+Its own file so the boundary is something you can point at in a diff. The rule for any contextual matching layer added later:
+
+> **Send the questions, never the answers.**
+
+`describeProfile` emits `FactDescriptor`s carrying id, key, label, context, record label and `primary` — and a coarse `shape` (`email`/`date`/`phone`/`number`/`text`/`empty`) instead of the value. A resolver is told the vault holds a fact labelled "NIE Number" in the record "Spanish residency"; it is never told the number. It answers with an **entry id**, `entryById` resolves it against the same profile, and the substitution happens locally in the popup exactly as it does today. **A resolver's reply is a reference, not a value — never accept a value back and fill it**, or a compromised resolver becomes an injection path straight into the user's forms.
+
+`shape` is the one deliberate concession: it leaks a format class and nothing finer, and without it the payload is too weak to map anything. `describe.test.ts` asserts that no saved value appears anywhere in the payload of either `describeProfile` or `describeGroups`; that test is what keeps the claim above true, so keep it passing.
+
+Note this changes nothing about the shipped extension's behaviour: **there is still no `connect-src`, no network call, and the "0 network requests" claim in the store listing holds.** Wiring an actual resolver would break that claim and requires a re-disclosure on both stores — that is a separate, explicit decision.
+
+### The resolver layer — `src/resolver/` (2026-08-03, typecheck + 254 tests + both builds green, NOT browser-verified, NOT wired to any UI)
+
+The contextual-matching seam, with a working on-device implementation behind it. Still zero network: nothing here opens a socket, `connect-src` is still absent, and the "0 network requests" claim holds.
+
+**`types.ts` — the `Resolver` contract.** Out goes a `ResolveRequest` (the form's *questions* + value-free `FactDescriptor`s). Back comes references, by **entry id**, never values. That asymmetry is the whole security model: a resolver can at worst point at the wrong fact the user already saved, so it is not an injection path, and it never learns the answers it helps place. `resolveFills` enforces both halves at runtime rather than trusting them.
+
+**`resolve.ts` — orchestration + validation.** Runs the deterministic matcher first and keeps everything it answers, so `accuracy.test.ts` stays meaningful. Two kinds of field then go to the resolver:
+1. **Leftovers** the heuristics declined.
+2. **Contested** fields — matched, but the vault holds several values for that key and the matcher just took the default. *"Previous employer" matches the `organization` pattern with total confidence and then fills the current employer, because patterns cannot read tense.* A `Suggestion` with `alternatives` is by definition a question worth asking. This was found by a test, not by inspection.
+
+⚠️ **On a contested field the resolver may only re-point within the group the heuristics chose** — at one of the user's own siblings. It can never overrule *which kind of thing* a field wants. That bound is what lets this run in front of a 100%-accurate corpus without endangering it. Do not loosen it.
+
+Validation drops an answer that names a question we never asked, a fact the profile doesn't hold, a sibling group it wasn't invited to re-point, or a confidence under `RESOLVER_MIN_CONFIDENCE` (0.4). A resolver returning a *value* where an id belongs simply fails to resolve, which is the intended outcome and is tested. Under `RESOLVER_AUTO_CONFIDENCE` (0.85) a fill arrives `needsReview` and the UI must not auto-apply it. A resolver that throws, times out, or is offline degrades to the heuristic result, never to a broken popup.
+
+⚠️ **`buildRequest` is the only place an outbound payload is constructed.** It re-checks `isFillable` (a password field's *label* must never be sent either) and copies the four descriptive properties across **explicitly, field by field** — not a spread-and-delete — so a property added to `FieldMeta` later cannot silently start being transmitted. `currentValue` is deliberately absent from `FieldQuestion`: what the user already typed is as sensitive as the vault and nothing needs it.
+
+**`local.ts` — an on-device resolver, no network, no model.** Word overlap between question and fact, weighing the user's `context` notes and reading **temporal qualifiers** ("previous"/"current") to choose between competing facts. That last part is what schema 2 exists for and what a regex matcher structurally cannot do. It caps itself at `LOCAL_MAX_CONFIDENCE` (0.8) — below the auto threshold on purpose, so every answer it gives is reviewed. `LOCAL_MIN_SCORE` is *tied to* `RESOLVER_MIN_CONFIDENCE` rather than hand-tuned separately; an earlier independent value (0.34) sat in a dead band under the caller's floor (0.4) and emitted answers that were silently discarded. Keep them coupled.
 
 ### 2026-07-18 wave — the four remaining gaps
 

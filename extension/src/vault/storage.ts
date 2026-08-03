@@ -1,5 +1,12 @@
 import { decryptJson, deriveKey, encryptJson, newSalt, DEFAULT_ITERATIONS } from './crypto'
-import { emptyVault, migrate, SCHEMA_VERSION, type VaultData, type VaultFile } from './schema'
+import {
+  emptyVault,
+  migrate,
+  SCHEMA_VERSION,
+  type StoredVault,
+  type VaultData,
+  type VaultFile,
+} from './schema'
 import { parseBackup, serializeBackup } from './transfer'
 
 const VAULT_FILE_KEY = 'vaultFile'
@@ -34,7 +41,7 @@ export async function unlockVault(passphrase: string): Promise<{ key: CryptoKey;
   const file = await readVaultFile()
   if (!file) throw new Error('No vault on this device yet.')
   const key = await deriveKey(passphrase, file.kdf.salt, file.kdf.iterations)
-  const data = await decryptJson<VaultData>(key, file.envelope)
+  const data = await decryptJson<StoredVault>(key, file.envelope)
   return { key, vault: migrate(data, file.schemaVersion) }
 }
 
@@ -42,7 +49,7 @@ export async function unlockVault(passphrase: string): Promise<{ key: CryptoKey;
 export async function loadVault(key: CryptoKey): Promise<VaultData> {
   const file = await readVaultFile()
   if (!file) throw new Error('No vault on this device yet.')
-  const data = await decryptJson<VaultData>(key, file.envelope)
+  const data = await decryptJson<StoredVault>(key, file.envelope)
   return migrate(data, file.schemaVersion)
 }
 
@@ -97,7 +104,7 @@ export async function importBackup(
 ): Promise<{ key: CryptoKey; vault: VaultData }> {
   const file = parseBackup(text)
   const key = await deriveKey(passphrase, file.kdf.salt, file.kdf.iterations)
-  const data = await decryptJson<VaultData>(key, file.envelope) // WrongPassphraseError before any write
+  const data = await decryptJson<StoredVault>(key, file.envelope) // WrongPassphraseError before any write
   const vault = migrate(data, file.schemaVersion)
   await chrome.storage.local.set({ [VAULT_FILE_KEY]: file })
   return { key, vault }
