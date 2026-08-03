@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BadBackupError, BACKUP_FORMAT, parseBackup, serializeBackup } from './transfer'
+import {
+  ACCEPTED_BACKUP_FORMATS,
+  BadBackupError,
+  BACKUP_FORMAT,
+  parseBackup,
+  serializeBackup,
+} from './transfer'
 import type { VaultFile } from './schema'
 
 const FILE: VaultFile = {
@@ -20,6 +26,45 @@ describe('backup round-trip', () => {
     expect(parsed.format).toBe(BACKUP_FORMAT)
     expect(parsed.backupVersion).toBe(1)
     expect(parsed.exportedAt).toBe('2026-07-18T00:00:00.000Z')
+  })
+})
+
+describe('a rename must never orphan a backup', () => {
+  /**
+   * Exactly what the shipped v0.1.0 wrote, before the FormVault → Quillfill
+   * rename. Hardcoded rather than generated: the point is that this literal
+   * text, which real users have on disk, still restores.
+   */
+  const PRE_RENAME_BACKUP = JSON.stringify({
+    format: 'formvault-backup',
+    backupVersion: 1,
+    exportedAt: '2026-07-20T09:14:00.000Z',
+    file: FILE,
+  })
+
+  it('restores a backup exported before the rename', () => {
+    expect(parseBackup(PRE_RENAME_BACKUP)).toEqual(FILE)
+  })
+
+  it('still writes only the current format', () => {
+    expect(JSON.parse(serializeBackup(FILE, 0)).format).toBe('quillfill-backup')
+  })
+
+  it('keeps every format it has ever written readable', () => {
+    // Removing an entry here strands whoever exported under that name. If this
+    // list ever shrinks, that is the bug, not this test.
+    expect(ACCEPTED_BACKUP_FORMATS).toContain('quillfill-backup')
+    expect(ACCEPTED_BACKUP_FORMATS).toContain('formvault-backup')
+  })
+
+  it('still refuses a format marker that was never ours', () => {
+    const foreign = PRE_RENAME_BACKUP.replace('formvault-backup', 'onefill-backup')
+    expect(() => parseBackup(foreign)).toThrow(BadBackupError)
+  })
+
+  it('applies the version ceiling to an old-format backup too', () => {
+    const tooNew = PRE_RENAME_BACKUP.replace('"backupVersion":1', '"backupVersion":99')
+    expect(() => parseBackup(tooNew)).toThrow(/newer version/)
   })
 })
 
