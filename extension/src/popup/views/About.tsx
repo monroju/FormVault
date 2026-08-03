@@ -18,12 +18,12 @@ export function About() {
   return (
     <div class="stack about">
       <p class="muted small">
-        FormVault is free and open source, and stays that way. If it saves you some typing, you can chip
+        Quillfill is free and open source, and stays that way. If it saves you some typing, you can chip
         in to keep it maintained.
       </p>
       <div class="linkrow">
         <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
-          Support FormVault
+          Support Quillfill
         </a>
         <a href={reportUrl} target="_blank" rel="noopener noreferrer">
           A site won't fill? Tell us

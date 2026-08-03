@@ -7,7 +7,7 @@
 export const REPO_URL = 'https://github.com/monroju/FormVault'
 
 /**
- * Where the "Support FormVault" link goes. GitHub Sponsors keeps it in the same
+ * Where the "Support Quillfill" link goes. GitHub Sponsors keeps it in the same
  * place as the source. Swap for a Ko-fi/LemonSqueezy URL if you prefer; see
  * MONETIZATION.md. Requires enabling Sponsors on the account first (.github/FUNDING.yml).
  */
@@ -35,7 +35,7 @@ export function siteReportUrl(activeUrl: string | undefined): string {
     'What I expected: ',
     'What happened instead: ',
     '',
-    '(FormVault never sends anything automatically. This link only pre-fills the',
+    '(Quillfill never sends anything automatically. This link only pre-fills the',
     'site name; you review and submit the report yourself.)',
   ].join('\n')
   const params = new URLSearchParams({ labels: 'site-breakage', title, body })

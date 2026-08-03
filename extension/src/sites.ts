@@ -6,7 +6,7 @@
  * trust story and it stays intact for every site the user hasn't explicitly
  * opted in (see CLAUDE.md, "the badge is opt-in per site").
  *
- * A user who wants a live badge on one site grants FormVault that ONE origin
+ * A user who wants a live badge on one site grants Quillfill that ONE origin
  * via chrome.permissions.request (an optional host permission, requested from a
  * popup click — the API needs a user gesture). Granting registers a standing
  * content script for that origin only; the scanner it loads reports a field
@@ -20,7 +20,7 @@
  */
 
 const TRUSTED_ORIGINS_KEY = 'trustedOrigins'
-const SCRIPT_ID_PREFIX = 'formvault-site-'
+const SCRIPT_ID_PREFIX = 'quillfill-site-'
 
 /** `https://example.com/*` from a tab URL, or null for pages we can't badge. */
 export function originPatternFromUrl(url: string | undefined): string | null {
@@ -116,7 +116,7 @@ function isHttpOrigin(origin: string): boolean {
 /**
  * Bring the registered scripts and the stored list into line with the ONE thing
  * that can't drift: the host permissions actually granted. Every optional host
- * permission FormVault holds is a site the user opted into, so the granted
+ * permission Quillfill holds is a site the user opted into, so the granted
  * origins ARE the trusted set — register a standing script for each, tear down
  * any of ours whose grant is gone, and cache the list for the popup to show.
  *

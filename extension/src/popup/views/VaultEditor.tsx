@@ -212,7 +212,7 @@ function AddEntry({
             onInput={(e) => setCustomLabel(e.currentTarget.value)}
           />
           <span class="muted small">
-            Name it the way forms do. FormVault matches custom fields on this label.
+            Name it the way forms do. Quillfill matches custom fields on this label.
           </span>
         </label>
       )}

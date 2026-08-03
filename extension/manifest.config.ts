@@ -14,7 +14,7 @@ import pkg from './package.json'
 // is not statically declared; it is injected per-click via chrome.scripting.
 export default defineManifest({
   manifest_version: 3,
-  name: 'FormVault',
+  name: 'Quillfill',
   version: pkg.version,
   description: pkg.description,
   minimum_chrome_version: '116',
@@ -33,7 +33,7 @@ export default defineManifest({
   },
   action: {
     default_popup: 'src/popup/index.html',
-    default_title: 'FormVault',
+    default_title: 'Quillfill',
     default_icon: {
       16: 'icons/icon-16.png',
       32: 'icons/icon-32.png',
@@ -62,7 +62,7 @@ export default defineManifest({
   // shows "can't read this page". This passes every jsdom test and fails in every
   // real browser. See https://issues.chromium.org/issues/40245983. The cost of
   // false: a site can probe the fixed chrome-extension://<id>/scanner.js URL to
-  // detect FormVault. That fingerprinting surface is acceptable; a broken core
+  // detect Quillfill. That fingerprinting surface is acceptable; a broken core
   // feature is not. If a dynamic URL is ever wanted back, loader.js must obtain
   // the *dynamic* url (not via getURL) first.
   web_accessible_resources: [

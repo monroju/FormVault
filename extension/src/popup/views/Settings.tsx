@@ -59,7 +59,7 @@ function BackupControls({
       const stamp = new Date().toISOString().slice(0, 10)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `formvault-backup-${stamp}.json`
+      anchor.download = `quillfill-backup-${stamp}.json`
       anchor.click()
       // Revoke on the next tick so the click has taken the URL first.
       setTimeout(() => URL.revokeObjectURL(url), 0)
@@ -140,7 +140,7 @@ function SiteBadges() {
   return (
     <div class="stack">
       <p class="muted small">
-        By default FormVault only reads a page when you open it and click. Opt a site in here and it can
+        By default Quillfill only reads a page when you open it and click. Opt a site in here and it can
         show a badge when it spots fillable fields — you grant that one site, and only that one.
       </p>
 

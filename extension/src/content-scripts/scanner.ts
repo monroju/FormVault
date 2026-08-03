@@ -33,7 +33,7 @@ let tracked: Tracked[] = []
 // Guard against double-injection: chrome.scripting.executeScript on a tab that
 // already has the scanner would otherwise register a second listener and
 // double-fill every field.
-const INJECTED_FLAG = '__formvaultScannerInjected'
+const INJECTED_FLAG = '__quillfillScannerInjected'
 type FlaggedWindow = Window & { [INJECTED_FLAG]?: boolean }
 
 if (!(window as FlaggedWindow)[INJECTED_FLAG]) {

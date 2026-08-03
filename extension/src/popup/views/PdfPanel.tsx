@@ -91,7 +91,7 @@ export function PdfPanel({ vault }: { vault: VaultData }) {
     return (
       <div class="pad stack">
         <p class="muted small">
-          Fill a PDF form from your vault. Choose a PDF and FormVault matches its fields, then gives you a
+          Fill a PDF form from your vault. Choose a PDF and Quillfill matches its fields, then gives you a
           filled copy to download. The file never leaves your device.
         </p>
         <label class="filebtn">
@@ -142,7 +142,7 @@ export function PdfPanel({ vault }: { vault: VaultData }) {
   return (
     <div class="stack">
       <div class="pad-x">
-        <p class="muted small">Review before filling. FormVault gives you a filled copy — it never submits anything.</p>
+        <p class="muted small">Review before filling. Quillfill gives you a filled copy — it never submits anything.</p>
         <p class="muted small">{state.fileName}</p>
       </div>
 

@@ -24,9 +24,13 @@ manifest.background = { scripts: ['service-worker-loader.js'], type: 'module' }
 // (scripting.registerContentScripts, storage.session, optional_host_permissions).
 manifest.browser_specific_settings = {
   gecko: {
+    // GUID is PERMANENT and must stay formvault@formvault.app: the AMO add-on
+    // was first submitted under it (2026-07-20, in review). Changing it would
+    // orphan that add-on and create an unrelated new one. The rename is the
+    // display name (from `name`), not the GUID — an AMO GUID can never change.
     id: 'formvault@formvault.app',
     strict_min_version: '128.0',
-    // Firefox now requires an explicit data-collection declaration. FormVault
+    // Firefox now requires an explicit data-collection declaration. Quillfill
     // genuinely collects and transmits nothing — the whole point — so "none".
     data_collection_permissions: { required: ['none'] },
   },

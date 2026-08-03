@@ -15,7 +15,7 @@ import type { Envelope } from './crypto'
  * it can clobber a good one, not after.
  */
 
-export const BACKUP_FORMAT = 'formvault-backup'
+export const BACKUP_FORMAT = 'quillfill-backup'
 export const BACKUP_VERSION = 1
 
 export interface Backup {
@@ -27,7 +27,7 @@ export interface Backup {
 }
 
 export class BadBackupError extends Error {
-  constructor(message = "This isn't a FormVault backup file.") {
+  constructor(message = "This isn't a Quillfill backup file.") {
     super(message)
     this.name = 'BadBackupError'
   }
@@ -61,7 +61,7 @@ export function parseBackup(text: string): VaultFile {
   }
   if (typeof raw.backupVersion !== 'number' || raw.backupVersion > BACKUP_VERSION) {
     throw new BadBackupError(
-      'This backup was written by a newer version of FormVault. Update the extension to import it.',
+      'This backup was written by a newer version of Quillfill. Update the extension to import it.',
     )
   }
 

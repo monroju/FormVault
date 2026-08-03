@@ -1,4 +1,4 @@
-# Store listing copy — FormVault
+# Store listing copy — Quillfill
 
 Draft copy for the Chrome Web Store and Firefox Add-ons (AMO) listings. Keep it
 honest and privacy-first; the "0 network requests" claim is the growth hook and
@@ -6,7 +6,7 @@ must stay literally true (enforced by the CSP — see PRIVACY.md).
 
 ## Name
 
-FormVault — fill any form, locally
+Quillfill — fill any form, locally
 
 ## Summary (one line)
 
@@ -20,7 +20,7 @@ your device. No account, no cloud, no tracking.
 
 ## Full description
 
-FormVault fills the boring parts of any form — your name, address, email, phone,
+Quillfill fills the boring parts of any form — your name, address, email, phone,
 and whatever custom fields you add — from a vault that lives only on your
 computer.
 
@@ -30,7 +30,7 @@ computer.
 - **Zero network requests.** No server, no account, no analytics, no tracking
   SDKs — enforced by the extension's own security policy, not just promised. The
   code is open source so you can check.
-- FormVault reads a page only when you open it and click. No standing access to
+- Quillfill reads a page only when you open it and click. No standing access to
   your browsing unless you opt a single site in yourself.
 
 **Fills what other tools skip**
@@ -43,11 +43,11 @@ computer.
 
 **Yours to control**
 - Multiple profiles (Personal, Work, a family member's details).
-- One‑click review before anything is filled. FormVault never submits a form.
+- One‑click review before anything is filled. Quillfill never submits a form.
 - Encrypted backup you can export and restore. There's no account to recover
   from, so keep a backup somewhere safe.
 
-FormVault is not a password manager and never stores passwords.
+Quillfill is not a password manager and never stores passwords.
 
 ## Permissions — why each is needed
 

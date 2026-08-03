@@ -1,5 +1,5 @@
 # Shows a "Sponsor" button on the GitHub repo and powers the in-extension
-# "Support FormVault" link (src/links.ts SUPPORT_URL).
+# "Support Quillfill" link (src/links.ts SUPPORT_URL).
 #
 # GitHub Sponsors must be enabled on the account before the button appears:
 #   https://github.com/sponsors  ->  join the waitlist / set up a profile.

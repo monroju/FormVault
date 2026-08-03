@@ -14,7 +14,7 @@ import { exportKey, importKey } from './crypto'
  */
 const SESSION_KEY = 'derivedKey'
 const UNLOCKED_AT = 'unlockedAt'
-const AUTO_LOCK_ALARM = 'formvault-auto-lock'
+const AUTO_LOCK_ALARM = 'quillfill-auto-lock'
 
 export const AUTO_LOCK_MS = 15 * 60 * 1000
 

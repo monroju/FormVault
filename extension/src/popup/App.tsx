@@ -82,7 +82,7 @@ export function App() {
       <header>
         <div class="brand">
           <span class="logo" aria-hidden="true">▮</span>
-          <span>FormVault</span>
+          <span>Quillfill</span>
         </div>
         <button class="link" onClick={() => void onLock()}>
           Lock

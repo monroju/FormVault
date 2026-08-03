@@ -118,8 +118,8 @@ export function PdfWorkspace() {
     return (
       <div class="pad stack">
         <h1>PDF workspace</h1>
-        <p class="muted">FormVault is locked.</p>
-        <p class="muted small">Open the FormVault popup and unlock it, then come back and press Retry.</p>
+        <p class="muted">Quillfill is locked.</p>
+        <p class="muted small">Open the Quillfill popup and unlock it, then come back and press Retry.</p>
         <button class="primary" onClick={() => void refreshVault()}>Retry</button>
       </div>
     )
@@ -131,7 +131,7 @@ export function PdfWorkspace() {
   return (
     <div class="pad stack">
       <header class="pdfhead">
-        <div class="brand"><span class="logo">▮</span> FormVault — PDF</div>
+        <div class="brand"><span class="logo">▮</span> Quillfill — PDF</div>
         <label class="filebtn">
           {doc ? 'Choose a different PDF' : 'Choose a PDF'}
           <input type="file" accept="application/pdf,.pdf" onChange={onFile} />
@@ -142,7 +142,7 @@ export function PdfWorkspace() {
 
       {!doc && !status && (
         <p class="muted small">
-          Open a PDF form to see it filled from your vault. Every field FormVault can fill is boxed in green
+          Open a PDF form to see it filled from your vault. Every field Quillfill can fill is boxed in green
           with the value that will go there. You get a filled copy to download — nothing is uploaded.
         </p>
       )}

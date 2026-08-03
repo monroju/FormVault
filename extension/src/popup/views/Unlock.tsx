@@ -50,7 +50,7 @@ export function Unlock({
 
   return (
     <form class="pad stack" onSubmit={submit}>
-      <h1>Unlock FormVault</h1>
+      <h1>Unlock Quillfill</h1>
       <label>
         Passphrase
         <input

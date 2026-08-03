@@ -13,7 +13,7 @@ import type { FieldMeta } from '../matcher/infer'
 
 export class NoPageAccessError extends Error {
   constructor() {
-    super("FormVault can't read this page.")
+    super("Quillfill can't read this page.")
     this.name = 'NoPageAccessError'
   }
 }

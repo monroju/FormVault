@@ -1,6 +1,6 @@
-# FormVault — monetization & maintenance plan
+# Quillfill — monetization & maintenance plan
 
-Working notes, not a promise. FormVault is deliberately local-only, no account,
+Working notes, not a promise. Quillfill is deliberately local-only, no account,
 no server, MIT open source. That is the whole trust story ("zero network, audit
 the source yourself"), and it is also what makes conventional monetization hard.
 This file records the realistic options and the ongoing upkeep.
@@ -56,7 +56,7 @@ feature with real pull.
 
 ## Other paths (park unless a reason appears)
 
-- **Donations only.** Already wired: the "Support FormVault" link in Settings →
+- **Donations only.** Already wired: the "Support Quillfill" link in Settings →
   `src/links.ts` `SUPPORT_URL`, plus `.github/FUNDING.yml`. Coffee money, zero
   upkeep. This is live now; the rest of this doc is optional upside.
 - **B2B / white-label.** Relocation agencies, law firms, clinics drowning in
@@ -76,7 +76,7 @@ Run the Pro tier as a gated experiment (see the crew's Monetizer Gate, with
 ## Operator setup checklist (things Claude cannot do for you)
 
 - [ ] Enable **GitHub Sponsors** on `monroju` (or swap `SUPPORT_URL` for Ko-fi).
-- [ ] Create a **LemonSqueezy** store + a "FormVault Pro" product (only when you
+- [ ] Create a **LemonSqueezy** store + a "Quillfill Pro" product (only when you
       decide to launch Pro).
 - [ ] Generate the license **keypair**; commit only the public key.
 - [ ] Decide the **Pro feature** to build first and its price.

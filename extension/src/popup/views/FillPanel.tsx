@@ -65,7 +65,7 @@ function PagePanel({ vault }: { vault: VaultData }) {
         setError(`${result.failed.length} field(s) wouldn't accept a value. The page may have changed.`)
       }
     } catch {
-      setError("Lost contact with the page. Close this and click FormVault again.")
+      setError("Lost contact with the page. Close this and click Quillfill again.")
     }
   }
 
@@ -74,7 +74,7 @@ function PagePanel({ vault }: { vault: VaultData }) {
   if (state.status === 'no-access') {
     return (
       <div class="pad stack">
-        <p class="muted">FormVault can't read this page.</p>
+        <p class="muted">Quillfill can't read this page.</p>
         <p class="muted small">
           Browser pages, the extensions gallery, and PDFs open in the viewer are off limits. To fill a PDF,
           switch to “PDF file” above and choose the file.
@@ -114,7 +114,7 @@ function PagePanel({ vault }: { vault: VaultData }) {
             every value and where it's going before anything is written, and
             submitting stays their job. Never collapse this into one click. */}
         <p class="muted small">
-          Review before filling. FormVault never submits a form for you.
+          Review before filling. Quillfill never submits a form for you.
         </p>
       </div>
 

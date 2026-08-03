@@ -58,7 +58,7 @@ export function CapturePanel({
   if (state.status === 'no-access') {
     return (
       <div class="pad stack">
-        <p class="muted">FormVault can't read this page.</p>
+        <p class="muted">Quillfill can't read this page.</p>
         <p class="muted small">Browser pages, the extensions gallery, and PDFs are off limits.</p>
       </div>
     )
@@ -69,7 +69,7 @@ export function CapturePanel({
       <div class="pad stack">
         <p class="muted">Nothing new to save.</p>
         <p class="muted small">
-          Fill in a form on this page, then come back here and FormVault will offer to remember the values it
+          Fill in a form on this page, then come back here and Quillfill will offer to remember the values it
           recognizes.
         </p>
       </div>
@@ -82,7 +82,7 @@ export function CapturePanel({
     <div class="stack">
       <div class="pad-x">
         <p class="muted small">
-          These were typed into this page. Review them — FormVault only stores what you approve.
+          These were typed into this page. Review them — Quillfill only stores what you approve.
         </p>
       </div>
 
